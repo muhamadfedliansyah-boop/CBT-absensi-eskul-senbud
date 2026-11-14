@@ -76,17 +76,18 @@ export default function EskulIndex({ eskuls = [], instructors = [] }) {
                         <p className="text-xs text-slate-500">Kelola daftar cabang kegiatan dan penetapan instruktur pembina.</p>
                     </div>
                     <div className="flex items-center gap-2">
-                        <input type="file" ref={importFileRef} onChange={handleImportExcel} accept=".xlsx,.xls,.csv" className="hidden" />
+                        <input type="file" ref={importFileRef} onChange={handleImportExcel} accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" className="hidden" />
                         <button
                             onClick={() => importFileRef.current?.click()}
                             className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0"
+                            title="Import data eskul dari file Excel / Spreadsheet (.xlsx, .xls, .csv)"
                         >
                             <i className="bi bi-file-earmark-spreadsheet"></i>
-                            <span>Import Excel</span>
+                            <span>Import Excel / Spreadsheet</span>
                         </button>
                         <button
                             onClick={() => setIsCreateModalOpen(true)}
-                            className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0"
+                            className="px-4 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0 active:scale-95"
                         >
                             <i className="bi bi-plus-lg"></i>
                             <span>Tambah Cabang Eskul</span>
@@ -204,8 +205,9 @@ export default function EskulIndex({ eskuls = [], instructors = [] }) {
                                     ))}
                                 </select>
                                 {instructors.length === 0 && (
-                                    <p className="text-[11px] text-amber-600 mt-1 font-semibold">
-                                        ⚠️ Belum ada akun staf dengan role Instruktur. Tambahkan akun baru dengan role "Instruktur" di menu Pegawai & Pengguna.
+                                    <p className="text-[11px] text-amber-600 mt-1 font-semibold flex items-center gap-1.5">
+                                        <i className="bi bi-exclamation-triangle-fill shrink-0"></i>
+                                        <span>Belum ada akun staf dengan role Instruktur. Tambahkan akun baru dengan role "Instruktur" di menu Seluruh Data Instruktur.</span>
                                     </p>
                                 )}
                                 {createForm.errors.instruktur_id && (
@@ -223,7 +225,7 @@ export default function EskulIndex({ eskuls = [], instructors = [] }) {
                                 <button
                                     type="submit"
                                     disabled={createForm.processing || instructors.length === 0}
-                                    className="flex-1 py-2 bg-sky-600 disabled:opacity-50 text-white rounded-xl font-bold shadow-xs"
+                                    className="flex-1 py-2 bg-[#0077b6] hover:bg-[#005f93] disabled:opacity-50 text-white rounded-xl font-bold shadow-xs transition-all"
                                 >
                                     Simpan
                                 </button>
@@ -292,7 +294,7 @@ export default function EskulIndex({ eskuls = [], instructors = [] }) {
                                 <button
                                     type="submit"
                                     disabled={editForm.processing}
-                                    className="flex-1 py-2 bg-sky-600 text-white rounded-xl font-bold shadow-xs"
+                                    className="flex-1 py-2 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl font-bold shadow-xs transition-all"
                                 >
                                     Perbarui
                                 </button>

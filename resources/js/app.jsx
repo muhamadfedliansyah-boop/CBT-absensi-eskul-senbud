@@ -16,9 +16,5 @@ createInertiaApp({
         const root = createRoot(el);
         root.render(<App {...props} />);
     },
-    progress: {
-        color: '#0077b6',
-        delay: 0,
-        showSpinner: false,
-    },
+    progress: false, // Nonaktifkan progress bar bawaan Inertia — menggunakan PageLoadingOverlay kustom
 });

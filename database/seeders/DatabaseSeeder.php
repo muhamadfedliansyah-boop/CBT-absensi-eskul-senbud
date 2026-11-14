@@ -62,6 +62,18 @@ class DatabaseSeeder extends Seeder
                 'role_id' => 3,
             ],
             [
+                'name' => 'Pak Budi',
+                'email' => 'budi@sekolah.sch.id',
+                'password' => Hash::make('password123'),
+                'role_id' => 3,
+            ],
+            [
+                'name' => 'Bu Ani',
+                'email' => 'ani@sekolah.sch.id',
+                'password' => Hash::make('password123'),
+                'role_id' => 3,
+            ],
+            [
                 'name' => 'Pembimbing Siswa (PS)',
                 'email' => 'ps@sekolah.sch.id',
                 'password' => Hash::make('password123'),

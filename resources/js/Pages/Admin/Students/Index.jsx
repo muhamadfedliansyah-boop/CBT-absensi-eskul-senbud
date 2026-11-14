@@ -5,11 +5,14 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 export default function StudentsIndex({
     students,
     rayons = [],
-    eskuls = [],
+    eskulOptions = [],
+    senbudOptions = [],
+    produktifOptions = [],
     clashCount = 0,
     gformSpreadsheetUrl = '',
 }) {
     const studentList = students?.data || students || [];
+    const safeRayons = Array.isArray(rayons) ? rayons : (rayons?.data || Object.values(rayons || {}));
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [editingStudent, setEditingStudent] = useState(null);
     const [isGSheetModalOpen, setIsGSheetModalOpen] = useState(false);
@@ -20,13 +23,6 @@ export default function StudentsIndex({
     const gsheetForm = useForm({
         sheet_url: gformSpreadsheetUrl || '',
     });
-
-    // Divide eskuls into 3 categories: Ekstrakurikuler, Seni Budaya, Ekstrakurikuler Produktif
-    const eskulOptions = eskuls.filter(
-        (e) => e.type === 'ESKUL' || e.type === 'PRAMUKA' || (!e.type && e.type !== 'SENBUD' && e.type !== 'PRODUKTIF')
-    );
-    const senbudOptions = eskuls.filter((e) => e.type === 'SENBUD');
-    const produktifOptions = eskuls.filter((e) => e.type === 'PRODUKTIF');
 
     const handleImportExcel = (e) => {
         const file = e.target.files[0];
@@ -53,7 +49,7 @@ export default function StudentsIndex({
     const createForm = useForm({
         nis: '',
         name: '',
-        rayon_id: rayons[0]?.id || '',
+        rayon_id: safeRayons[0]?.id || '',
         selected_eskul: '',
         selected_senbud: '',
         selected_produktif: '',
@@ -72,43 +68,17 @@ export default function StudentsIndex({
 
     const handleCreate = (e) => {
         e.preventDefault();
-        if (!createForm.data.selected_eskul) {
-            setFormValidationError('Silakan pilih salah satu cabang Ekstrakurikuler.');
-            return;
-        }
-        if (!createForm.data.selected_senbud) {
-            setFormValidationError('Silakan pilih salah satu cabang Seni Budaya.');
-            return;
-        }
         setFormValidationError('');
 
-        const selectedIds = [
-            Number(createForm.data.selected_eskul),
-            Number(createForm.data.selected_senbud),
-            createForm.data.selected_produktif ? Number(createForm.data.selected_produktif) : null,
-        ].filter(Boolean);
-
-        createForm.transform((data) => ({
-            nis: data.nis,
-            name: data.name,
-            rayon_id: data.rayon_id,
-            eskul_ids: selectedIds,
-        })).post('/admin/students', {
+        createForm.post('/admin/students', {
+            preserveScroll: true,
             onSuccess: () => {
                 setIsCreateModalOpen(false);
-                createForm.reset({
-                    nis: '',
-                    name: '',
-                    rayon_id: rayons[0]?.id || '',
-                    selected_eskul: '',
-                    selected_senbud: '',
-                    selected_produktif: '',
-                });
+                createForm.reset();
             },
             onError: (err) => {
-                if (err.eskul_ids) {
-                    setFormValidationError(err.eskul_ids);
-                }
+                const firstErr = Object.values(err)[0];
+                if (firstErr) setFormValidationError(firstErr);
             },
         });
     };
@@ -117,52 +87,28 @@ export default function StudentsIndex({
         setEditingStudent(student);
         setFormValidationError('');
 
-        const sEskuls = student.eskuls || [];
-        const eskul = sEskuls.find((e) => e.type === 'ESKUL' || e.type === 'PRAMUKA' || (e.type !== 'SENBUD' && e.type !== 'PRODUKTIF'));
-        const senbud = sEskuls.find((e) => e.type === 'SENBUD');
-        const produktif = sEskuls.find((e) => e.type === 'PRODUKTIF');
-
         editForm.setData({
             nis: student.nis || '',
             name: student.name || '',
-            rayon_id: student.rayon_id || rayons[0]?.id || '',
-            selected_eskul: eskul ? String(eskul.id) : '',
-            selected_senbud: senbud ? String(senbud.id) : '',
-            selected_produktif: produktif ? String(produktif.id) : '',
+            rayon_id: student.rayon_id || safeRayons[0]?.id || '',
+            selected_eskul: student.primary_eskul_id || '',
+            selected_senbud: student.primary_senbud_id || '',
+            selected_produktif: student.primary_produktif_id || '',
         });
     };
 
     const handleUpdate = (e) => {
         e.preventDefault();
-        if (!editForm.data.selected_eskul) {
-            setFormValidationError('Silakan pilih salah satu cabang Ekstrakurikuler.');
-            return;
-        }
-        if (!editForm.data.selected_senbud) {
-            setFormValidationError('Silakan pilih salah satu cabang Seni Budaya.');
-            return;
-        }
         setFormValidationError('');
 
-        const selectedIds = [
-            Number(editForm.data.selected_eskul),
-            Number(editForm.data.selected_senbud),
-            editForm.data.selected_produktif ? Number(editForm.data.selected_produktif) : null,
-        ].filter(Boolean);
-
-        editForm.transform((data) => ({
-            nis: data.nis,
-            name: data.name,
-            rayon_id: data.rayon_id,
-            eskul_ids: selectedIds,
-        })).put(`/admin/students/${editingStudent.id}`, {
+        editForm.put(`/admin/students/${editingStudent.id}`, {
+            preserveScroll: true,
             onSuccess: () => {
                 setEditingStudent(null);
             },
             onError: (err) => {
-                if (err.eskul_ids) {
-                    setFormValidationError(err.eskul_ids);
-                }
+                const firstErr = Object.values(err)[0];
+                if (firstErr) setFormValidationError(firstErr);
             },
         });
     };
@@ -176,14 +122,6 @@ export default function StudentsIndex({
     const handleSearchSubmit = (e) => {
         e.preventDefault();
         router.get('/admin/students', { search }, { preserveState: true });
-    };
-
-    // Helper to evaluate completeness of a student
-    const checkStudentStatus = (student) => {
-        const studentEskuls = student.eskuls || [];
-        const hasE = studentEskuls.some((es) => es.type === 'ESKUL' || es.type === 'PRAMUKA' || (es.type !== 'SENBUD' && es.type !== 'PRODUKTIF'));
-        const hasS = studentEskuls.some((es) => es.type === 'SENBUD');
-        return { hasE, hasS, isComplete: hasE && hasS };
     };
 
     const sampleScript = `// Pasang di Google Spreadsheet: Extensions > Apps Script
@@ -245,10 +183,10 @@ function onFormSubmit(e) {
                         {/* Export Excel Button */}
                         <a
                             href="/admin/export/students"
-                            className="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs shrink-0"
+                            className="px-3.5 py-2.5 bg-white hover:bg-emerald-50 text-emerald-700 border border-emerald-300 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs shrink-0 active:scale-95"
                             title="Unduh seluruh data siswa dalam format Excel (.xlsx)"
                         >
-                            <i className="bi bi-file-earmark-arrow-down-fill"></i>
+                            <i className="bi bi-file-earmark-arrow-down-fill text-emerald-600"></i>
                             <span>Export Excel</span>
                         </a>
 
@@ -257,25 +195,25 @@ function onFormSubmit(e) {
                             type="file"
                             ref={importFileRef}
                             onChange={handleImportExcel}
-                            accept=".xlsx,.xls,.csv"
+                            accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
                             className="hidden"
                         />
                         <button
                             onClick={() => importFileRef.current?.click()}
-                            className="px-3.5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs shrink-0"
-                            title="Import data siswa dari file Excel/CSV lokal"
+                            className="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs shrink-0 active:scale-95"
+                            title="Import data siswa dari file Excel / Spreadsheet (.xlsx, .xls, .csv)"
                         >
                             <i className="bi bi-file-earmark-spreadsheet"></i>
-                            <span>Import Excel</span>
+                            <span>Import Excel / Spreadsheet</span>
                         </button>
 
                         {/* Google Spreadsheet Sync Button */}
                         <button
                             onClick={() => setIsGSheetModalOpen(true)}
-                            className="px-3.5 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-xs shrink-0"
+                            className="px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-2xs shrink-0 active:scale-95"
                             title="Tarik & Sinkronkan data langsung dari Google Spreadsheet hasil Google Form"
                         >
-                            <i className="bi bi-google"></i>
+                            <i className="bi bi-google text-emerald-600"></i>
                             <span>Sinkron Spreadsheet (GForm)</span>
                         </button>
 
@@ -287,13 +225,13 @@ function onFormSubmit(e) {
                                 createForm.reset({
                                     nis: '',
                                     name: '',
-                                    rayon_id: rayons[0]?.id || '',
+                                    rayon_id: safeRayons[0]?.id || '',
                                     selected_eskul: '',
                                     selected_senbud: '',
                                     selected_produktif: '',
                                 });
                             }}
-                            className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0"
+                            className="px-4 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0 active:scale-95"
                         >
                             <i className="bi bi-person-plus-fill"></i>
                             <span>Tambah Siswa</span>
@@ -353,12 +291,10 @@ function onFormSubmit(e) {
                                     </tr>
                                 ) : (
                                     studentList.map((st, idx) => {
-                                        const { hasE, hasS, isComplete } = checkStudentStatus(st);
-                                        const eskulsOnly = (st.eskuls || []).filter(
-                                            (e) => e.type === 'ESKUL' || e.type === 'PRAMUKA' || (!e.type && e.type !== 'SENBUD' && e.type !== 'PRODUKTIF')
-                                        );
-                                        const senbudsOnly = (st.eskuls || []).filter((e) => e.type === 'SENBUD');
-                                        const produktifOnly = (st.eskuls || []).filter((e) => e.type === 'PRODUKTIF');
+                                        const eskulsOnly = st.eskul_items || [];
+                                        const senbudsOnly = st.senbud_items || [];
+                                        const produktifOnly = st.produktif_items || [];
+                                        const isComplete = st.is_complete;
 
                                         return (
                                             <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
@@ -551,7 +487,10 @@ function onFormSubmit(e) {
                             {/* Optional: Apps Script Section */}
                             <details className="bg-sky-50/70 p-3.5 rounded-2xl border border-sky-200/60 text-xs">
                                 <summary className="font-bold text-sky-900 cursor-pointer flex items-center justify-between">
-                                    <span>⚡ Mau Sinkronisasi Otomatis Setiap Murid Submit GForm? (Opsional)</span>
+                                    <span className="flex items-center gap-1.5">
+                                        <i className="bi bi-lightning-charge-fill text-amber-500"></i>
+                                        Mau Sinkronisasi Otomatis Setiap Murid Submit GForm? (Opsional)
+                                    </span>
                                     <span className="text-[10px] text-sky-600">Buka Panduan</span>
                                 </summary>
                                 <div className="mt-3 space-y-2 text-[11px] text-sky-950">
@@ -568,7 +507,7 @@ function onFormSubmit(e) {
                                             onClick={copyToClipboard}
                                             className="absolute right-2 top-2 px-2.5 py-1 bg-white/20 hover:bg-white/30 text-white rounded-lg text-[10px] font-bold"
                                         >
-                                            {copiedScript ? 'Tersalin! ✅' : 'Salin Script'}
+                                            {copiedScript ? 'Tersalin!' : 'Salin Script'}
                                         </button>
                                     </div>
                                 </div>
@@ -641,16 +580,19 @@ function onFormSubmit(e) {
                                 <div>
                                     <label className="font-bold text-slate-700">Rayon Wilayah <span className="text-rose-500">*</span></label>
                                     <select
-                                        value={createForm.data.rayon_id}
+                                        value={createForm.data.rayon_id || (safeRayons[0]?.id || '')}
                                         onChange={(e) => createForm.setData('rayon_id', e.target.value)}
                                         className="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                                     >
-                                        {rayons.map((r) => (
+                                        {safeRayons.map((r) => (
                                             <option key={r.id} value={r.id}>
                                                 {r.name}
                                             </option>
                                         ))}
                                     </select>
+                                    {createForm.errors.rayon_id && (
+                                        <p className="text-rose-600 font-bold mt-1 text-[11px]">{createForm.errors.rayon_id}</p>
+                                    )}
                                 </div>
                             </div>
 
@@ -669,30 +611,29 @@ function onFormSubmit(e) {
                                 )}
                             </div>
 
-                            {/* Section 1: Dropdown Ekstrakurikuler (Wajib) */}
+                            {/* Section 1: Dropdown Ekstrakurikuler */}
                             <div className="p-3.5 bg-sky-50/60 border border-sky-200 rounded-2xl space-y-2">
                                 <div className="flex items-center justify-between">
                                     <span className="font-extrabold text-sky-950 flex items-center gap-1.5">
                                         <i className="bi bi-award-fill text-sky-600"></i>
-                                        1. Pilihan Ekstrakurikuler <span className="text-rose-500">*</span>
+                                        1. Pilihan Ekstrakurikuler <span className="text-slate-400 font-normal text-[10px]">(Opsional)</span>
                                     </span>
                                     {createForm.data.selected_eskul ? (
-                                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                                            ✅ Terpilih
+                                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                            <i className="bi bi-check-circle-fill"></i> Terpilih
                                         </span>
                                     ) : (
-                                        <span className="text-[10px] font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">
-                                            ⚠️ Wajib Dipilih
+                                        <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                                            Opsional
                                         </span>
                                     )}
                                 </div>
                                 <select
-                                    required
                                     value={createForm.data.selected_eskul}
                                     onChange={(e) => createForm.setData('selected_eskul', e.target.value)}
                                     className="w-full px-3.5 py-2.5 bg-white border border-sky-200 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-sky-500/20 text-slate-800"
                                 >
-                                    <option value="">-- Pilih Cabang Ekstrakurikuler --</option>
+                                    <option value="">-- Pilih Cabang Ekstrakurikuler (Opsional) --</option>
                                     {eskulOptions.map((es) => (
                                         <option key={es.id} value={es.id}>
                                             {es.name} {es.instruktur ? `(Instruktur: ${es.instruktur.name})` : ''}
@@ -700,36 +641,36 @@ function onFormSubmit(e) {
                                     ))}
                                 </select>
                                 {eskulOptions.length === 0 && (
-                                    <p className="text-[11px] text-amber-600 font-semibold">
-                                        ⚠️ Belum ada cabang ekstrakurikuler dibuat di Master Eskul.
+                                    <p className="text-[11px] text-amber-600 font-semibold flex items-center gap-1.5">
+                                        <i className="bi bi-exclamation-triangle-fill text-amber-500"></i>
+                                        Belum ada cabang ekstrakurikuler dibuat di Master Eskul.
                                     </p>
                                 )}
                             </div>
 
-                            {/* Section 2: Dropdown Seni Budaya (Wajib) */}
+                            {/* Section 2: Dropdown Seni Budaya */}
                             <div className="p-3.5 bg-purple-50/60 border border-purple-200 rounded-2xl space-y-2">
                                 <div className="flex items-center justify-between">
                                     <span className="font-extrabold text-purple-950 flex items-center gap-1.5">
                                         <i className="bi bi-palette-fill text-purple-600"></i>
-                                        2. Pilihan Seni Budaya <span className="text-rose-500">*</span>
+                                        2. Pilihan Seni Budaya <span className="text-slate-400 font-normal text-[10px]">(Opsional)</span>
                                     </span>
                                     {createForm.data.selected_senbud ? (
-                                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                                            ✅ Terpilih
+                                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                            <i className="bi bi-check-circle-fill"></i> Terpilih
                                         </span>
                                     ) : (
-                                        <span className="text-[10px] font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">
-                                            ⚠️ Wajib Dipilih
+                                        <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                                            Opsional
                                         </span>
                                     )}
                                 </div>
                                 <select
-                                    required
                                     value={createForm.data.selected_senbud}
                                     onChange={(e) => createForm.setData('selected_senbud', e.target.value)}
                                     className="w-full px-3.5 py-2.5 bg-white border border-purple-200 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-purple-500/20 text-slate-800"
                                 >
-                                    <option value="">-- Pilih Cabang Seni Budaya --</option>
+                                    <option value="">-- Pilih Cabang Seni Budaya (Opsional) --</option>
                                     {senbudOptions.map((es) => (
                                         <option key={es.id} value={es.id}>
                                             {es.name} {es.instruktur ? `(Instruktur: ${es.instruktur.name})` : ''}
@@ -737,8 +678,9 @@ function onFormSubmit(e) {
                                     ))}
                                 </select>
                                 {senbudOptions.length === 0 && (
-                                    <p className="text-[11px] text-amber-600 font-semibold">
-                                        ⚠️ Belum ada cabang seni budaya dibuat di Master Eskul.
+                                    <p className="text-[11px] text-amber-600 font-semibold flex items-center gap-1.5">
+                                        <i className="bi bi-exclamation-triangle-fill text-amber-500"></i>
+                                        Belum ada cabang seni budaya dibuat di Master Eskul.
                                     </p>
                                 )}
                             </div>
@@ -751,8 +693,8 @@ function onFormSubmit(e) {
                                         3. Pilihan Ekstrakurikuler Produktif <span className="text-slate-400 font-normal text-[10px]">(Opsional)</span>
                                     </span>
                                     {createForm.data.selected_produktif ? (
-                                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                                            ✅ Terpilih
+                                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                            <i className="bi bi-check-circle-fill"></i> Terpilih
                                         </span>
                                     ) : (
                                         <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
@@ -785,7 +727,7 @@ function onFormSubmit(e) {
                                 <button
                                     type="submit"
                                     disabled={createForm.processing}
-                                    className="flex-1 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold shadow-xs flex items-center justify-center gap-1.5 transition-all"
+                                    className="flex-1 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl font-bold shadow-xs flex items-center justify-center gap-1.5 transition-all"
                                 >
                                     <i className="bi bi-check-lg"></i>
                                     <span>Simpan Siswa</span>
@@ -840,16 +782,19 @@ function onFormSubmit(e) {
                                 <div>
                                     <label className="font-bold text-slate-700">Rayon Wilayah <span className="text-rose-500">*</span></label>
                                     <select
-                                        value={editForm.data.rayon_id}
+                                        value={editForm.data.rayon_id || (safeRayons[0]?.id || '')}
                                         onChange={(e) => editForm.setData('rayon_id', e.target.value)}
                                         className="w-full mt-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                                     >
-                                        {rayons.map((r) => (
+                                        {safeRayons.map((r) => (
                                             <option key={r.id} value={r.id}>
                                                 {r.name}
                                             </option>
                                         ))}
                                     </select>
+                                    {editForm.errors.rayon_id && (
+                                        <p className="text-rose-600 font-bold mt-1 text-[11px]">{editForm.errors.rayon_id}</p>
+                                    )}
                                 </div>
                             </div>
 
@@ -872,25 +817,24 @@ function onFormSubmit(e) {
                                 <div className="flex items-center justify-between">
                                     <span className="font-extrabold text-sky-950 flex items-center gap-1.5">
                                         <i className="bi bi-award-fill text-sky-600"></i>
-                                        1. Pilihan Ekstrakurikuler <span className="text-rose-500">*</span>
+                                        1. Pilihan Ekstrakurikuler <span className="text-slate-400 font-normal text-[10px]">(Opsional)</span>
                                     </span>
                                     {editForm.data.selected_eskul ? (
-                                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                                            ✅ Terpilih
+                                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                            <i className="bi bi-check-circle-fill"></i> Terpilih
                                         </span>
                                     ) : (
-                                        <span className="text-[10px] font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">
-                                            ⚠️ Wajib Dipilih
+                                        <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                                            Opsional
                                         </span>
                                     )}
                                 </div>
                                 <select
-                                    required
                                     value={editForm.data.selected_eskul}
                                     onChange={(e) => editForm.setData('selected_eskul', e.target.value)}
                                     className="w-full px-3.5 py-2.5 bg-white border border-sky-200 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-sky-500/20 text-slate-800"
                                 >
-                                    <option value="">-- Pilih Cabang Ekstrakurikuler --</option>
+                                    <option value="">-- Pilih Cabang Ekstrakurikuler (Opsional) --</option>
                                     {eskulOptions.map((es) => (
                                         <option key={es.id} value={es.id}>
                                             {es.name} {es.instruktur ? `(Instruktur: ${es.instruktur.name})` : ''}
@@ -904,25 +848,24 @@ function onFormSubmit(e) {
                                 <div className="flex items-center justify-between">
                                     <span className="font-extrabold text-purple-950 flex items-center gap-1.5">
                                         <i className="bi bi-palette-fill text-purple-600"></i>
-                                        2. Pilihan Seni Budaya <span className="text-rose-500">*</span>
+                                        2. Pilihan Seni Budaya <span className="text-slate-400 font-normal text-[10px]">(Opsional)</span>
                                     </span>
                                     {editForm.data.selected_senbud ? (
-                                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                                            ✅ Terpilih
+                                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                            <i className="bi bi-check-circle-fill"></i> Terpilih
                                         </span>
                                     ) : (
-                                        <span className="text-[10px] font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">
-                                            ⚠️ Wajib Dipilih
+                                        <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                                            Opsional
                                         </span>
                                     )}
                                 </div>
                                 <select
-                                    required
                                     value={editForm.data.selected_senbud}
                                     onChange={(e) => editForm.setData('selected_senbud', e.target.value)}
                                     className="w-full px-3.5 py-2.5 bg-white border border-purple-200 rounded-xl font-medium focus:outline-none focus:ring-2 focus:ring-purple-500/20 text-slate-800"
                                 >
-                                    <option value="">-- Pilih Cabang Seni Budaya --</option>
+                                    <option value="">-- Pilih Cabang Seni Budaya (Opsional) --</option>
                                     {senbudOptions.map((es) => (
                                         <option key={es.id} value={es.id}>
                                             {es.name} {es.instruktur ? `(Instruktur: ${es.instruktur.name})` : ''}
@@ -939,8 +882,8 @@ function onFormSubmit(e) {
                                         3. Pilihan Ekstrakurikuler Produktif <span className="text-slate-400 font-normal text-[10px]">(Opsional)</span>
                                     </span>
                                     {editForm.data.selected_produktif ? (
-                                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
-                                            ✅ Terpilih
+                                        <span className="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                                            <i className="bi bi-check-circle-fill"></i> Terpilih
                                         </span>
                                     ) : (
                                         <span className="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
@@ -973,7 +916,7 @@ function onFormSubmit(e) {
                                 <button
                                     type="submit"
                                     disabled={editForm.processing}
-                                    className="flex-1 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold shadow-xs flex items-center justify-center gap-1.5 transition-all"
+                                    className="flex-1 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl font-bold shadow-xs flex items-center justify-center gap-1.5 transition-all"
                                 >
                                     <i className="bi bi-save"></i>
                                     <span>Perbarui Siswa</span>

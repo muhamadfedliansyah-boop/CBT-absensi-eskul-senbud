@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import CameraModal from '@/Components/CameraModal';
 
 export default function Materi({ schedule }) {
     const { data, setData, post, processing, errors } = useForm({
@@ -8,6 +9,17 @@ export default function Materi({ schedule }) {
         location: schedule.location || '',
         photo: null,
     });
+
+    const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
+    const [photoPreview, setPhotoPreview] = useState(schedule.photo_url || null);
+
+    const handleFileChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            setData('photo', file);
+            setPhotoPreview(URL.createObjectURL(file));
+        }
+    };
 
     const handleSubmit = (e) => {
         e.preventDefault();
@@ -22,11 +34,11 @@ export default function Materi({ schedule }) {
 
             <div className="max-w-2xl mx-auto space-y-6">
                 <div>
-                    <Link href="/instruktur/my-eskul" className="text-xs font-bold text-sky-600 hover:underline">
-                        ← Kembali ke Daftar Eskul
+                    <Link href="/instruktur/my-eskul" className="text-xs font-bold text-sky-600 hover:underline flex items-center gap-1">
+                        <i className="bi bi-arrow-left"></i> Kembali ke Daftar Eskul
                     </Link>
                     <h2 className="text-xl font-black text-slate-900 mt-1">
-                        Unggah Materi & Dokumentasi
+                        Unggah Materi & Dokumentasi Pertemuan
                     </h2>
                     <p className="text-xs text-slate-500">
                         {schedule.eskul?.name} • Pertemuan Tanggal {schedule.activity_date}
@@ -36,7 +48,7 @@ export default function Materi({ schedule }) {
                 <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs">
                     <form onSubmit={handleSubmit} className="space-y-4 text-xs">
                         <div>
-                            <label className="font-bold text-slate-700">Lokasi Kegiatan</label>
+                            <label className="font-bold text-slate-700">Lokasi / Ruangan Kegiatan</label>
                             <input
                                 type="text"
                                 value={data.location}
@@ -59,25 +71,38 @@ export default function Materi({ schedule }) {
                             {errors.material_text && <p className="text-rose-500 mt-1">{errors.material_text}</p>}
                         </div>
 
-                        <div>
+                        <div className="space-y-2">
                             <label className="font-bold text-slate-700">Foto Dokumentasi Kegiatan</label>
-                            <p className="text-[10px] text-slate-400 mb-1.5">Format: JPG, PNG, WebP — Maks. 2MB</p>
+                            <p className="text-[10px] text-slate-400">Format: JPG, PNG, WebP — Maks. 2MB</p>
+                            
+                            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsCameraModalOpen(true)}
+                                    className="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-xs shrink-0"
+                                >
+                                    <i className="bi bi-camera-fill"></i>
+                                    <span>Ambil via Kamera (Depan/Belakang)</span>
+                                </button>
+                                <span className="text-[10px] text-slate-400 font-semibold text-center sm:text-left">atau upload file</span>
+                            </div>
+
                             <input
                                 type="file"
                                 accept="image/jpeg,image/png,image/jpg,image/webp"
-                                onChange={(e) => setData('photo', e.target.files[0])}
-                                className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs file:mr-3 file:py-1 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100"
+                                onChange={handleFileChange}
+                                className="w-full p-2 bg-slate-50 border border-slate-200 rounded-2xl text-xs file:mr-3 file:py-1 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-sky-50 file:text-sky-700 hover:file:bg-sky-100"
                             />
                             {errors.photo && <p className="text-rose-500 mt-1">{errors.photo}</p>}
                         </div>
 
-                        {schedule.photo_url && (
+                        {photoPreview && (
                             <div className="pt-2">
-                                <div className="text-xs font-bold text-slate-600 mb-1.5">Foto Sebelumnya:</div>
+                                <div className="text-xs font-bold text-slate-600 mb-1.5">Pratinjau Foto Dokumentasi:</div>
                                 <img
-                                    src={schedule.photo_url}
+                                    src={photoPreview}
                                     alt="Dokumentasi Kegiatan"
-                                    className="h-40 w-full object-cover rounded-2xl border border-slate-200"
+                                    className="h-44 w-full object-cover rounded-2xl border border-slate-200"
                                 />
                             </div>
                         )}
@@ -92,7 +117,7 @@ export default function Materi({ schedule }) {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="px-6 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl font-bold shadow-xs transition-all disabled:opacity-50"
+                                className="px-6 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl font-bold shadow-xs transition-all disabled:opacity-50 active:scale-95"
                             >
                                 {processing ? 'Menyimpan...' : 'Simpan Materi & Dokumentasi'}
                             </button>
@@ -100,6 +125,15 @@ export default function Materi({ schedule }) {
                     </form>
                 </div>
             </div>
+
+            <CameraModal
+                isOpen={isCameraModalOpen}
+                onClose={() => setIsCameraModalOpen(false)}
+                onCapture={(file, previewUrl) => {
+                    setData('photo', file);
+                    setPhotoPreview(previewUrl);
+                }}
+            />
         </AuthenticatedLayout>
     );
 }

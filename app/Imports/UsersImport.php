@@ -1,9 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Imports;
 
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Hash;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -15,9 +18,11 @@ class UsersImport implements ToModel, WithHeadingRow, SkipsOnError
 {
     use Importable, SkipsErrors;
 
-    private $roleMap;
-    private $importedCount = 0;
-    private $skippedCount = 0;
+    /** @var array<string, int> */
+    private array $roleMap;
+    private int $importedCount = 0;
+    private int $skippedCount = 0;
+
 
     public function __construct()
     {
@@ -27,7 +32,7 @@ class UsersImport implements ToModel, WithHeadingRow, SkipsOnError
     /**
      * Expected Excel columns: nama (or name), email, role, password (optional)
      */
-    public function model(array $row)
+    public function model(array $row): Model|array|null
     {
         $name = trim($row['nama'] ?? $row['name'] ?? '');
         $email = strtolower(trim($row['email'] ?? ''));

@@ -101,8 +101,34 @@ class AdminController extends Controller
         }
 
         $students = $query->paginate(20)->withQueryString();
-        $rayons = Cache::remember('admin_rayons_all', 60, fn() => Rayon::all());
-        $eskuls = Cache::remember('admin_eskuls_all', 60, fn() => Eskul::all());
+        $rayons = Rayon::all();
+        $eskuls = Eskul::with('instruktur')->get();
+
+        // 100% PHP Logic: calculate and enrich student status & categories in backend
+        $students->getCollection()->transform(function ($student) {
+            $eskuls = $student->eskuls ?? collect();
+            $eskulList = $eskuls->filter(fn($e) => in_array($e->type, ['ESKUL', 'PRAMUKA']) || (!in_array($e->type, ['SENBUD', 'PRODUKTIF'])))->values();
+            $senbudList = $eskuls->filter(fn($e) => $e->type === 'SENBUD')->values();
+            $produktifList = $eskuls->filter(fn($e) => $e->type === 'PRODUKTIF')->values();
+
+            $student->has_eskul = $eskulList->isNotEmpty();
+            $student->has_senbud = $senbudList->isNotEmpty();
+            $student->has_produktif = $produktifList->isNotEmpty();
+            $student->is_complete = $student->has_eskul && $student->has_senbud;
+            $student->eskul_items = $eskulList;
+            $student->senbud_items = $senbudList;
+            $student->produktif_items = $produktifList;
+            $student->primary_eskul_id = $eskulList->first()?->id ? (string)$eskulList->first()->id : '';
+            $student->primary_senbud_id = $senbudList->first()?->id ? (string)$senbudList->first()->id : '';
+            $student->primary_produktif_id = $produktifList->first()?->id ? (string)$produktifList->first()->id : '';
+
+            return $student;
+        });
+
+        // 100% PHP Logic: divide eskuls into categorized options for dropdowns
+        $eskulOptions = $eskuls->filter(fn($e) => in_array($e->type, ['ESKUL', 'PRAMUKA']) || (!in_array($e->type, ['SENBUD', 'PRODUKTIF'])))->values();
+        $senbudOptions = $eskuls->filter(fn($e) => $e->type === 'SENBUD')->values();
+        $produktifOptions = $eskuls->filter(fn($e) => $e->type === 'PRODUKTIF')->values();
 
         // Detect students with clashing eskul dates (cached for fast pagination & filtering)
         $clashCount = Cache::remember('student_clash_count', 60, function () {
@@ -129,7 +155,7 @@ class AdminController extends Controller
 
         $gformSpreadsheetUrl = Cache::get('gform_spreadsheet_url', '');
 
-        return Inertia::render('Admin/Students/Index', compact('students', 'rayons', 'eskuls', 'clashCount', 'gformSpreadsheetUrl'));
+        return Inertia::render('Admin/Students/Index', compact('students', 'rayons', 'eskuls', 'eskulOptions', 'senbudOptions', 'produktifOptions', 'clashCount', 'gformSpreadsheetUrl'));
     }
 
     public function studentStore(Request $request)
@@ -138,23 +164,12 @@ class AdminController extends Controller
             'nis' => 'required|string|max:20|unique:students,nis',
             'name' => 'required|string|max:150',
             'rayon_id' => 'required|exists:rayons,id',
-            'eskul_ids' => 'required|array|min:2',
+            'selected_eskul' => 'nullable',
+            'selected_senbud' => 'nullable',
+            'selected_produktif' => 'nullable',
+            'eskul_ids' => 'nullable|array',
             'eskul_ids.*' => 'exists:eskuls,id',
-        ], [
-            'eskul_ids.required' => 'Setiap siswa wajib memilih minimal 1 kegiatan Ekstrakurikuler dan 1 kegiatan Seni Budaya.',
-            'eskul_ids.min' => 'Setiap siswa wajib memilih minimal 1 kegiatan Ekstrakurikuler dan 1 kegiatan Seni Budaya.',
         ]);
-
-        // Validate that student chooses at least 1 ESKUL/PRAMUKA and at least 1 SENBUD
-        $selectedEskuls = Eskul::whereIn('id', $validated['eskul_ids'])->get();
-        $hasEskul = $selectedEskuls->contains(fn($e) => in_array($e->type, ['ESKUL', 'PRAMUKA']));
-        $hasSenbud = $selectedEskuls->contains(fn($e) => $e->type === 'SENBUD');
-
-        if (!$hasEskul || !$hasSenbud) {
-            return back()->withErrors([
-                'eskul_ids' => 'Setiap siswa wajib memilih minimal 1 kegiatan Ekstrakurikuler dan 1 kegiatan Seni Budaya.',
-            ]);
-        }
 
         $student = Student::create([
             'nis' => $validated['nis'],
@@ -162,7 +177,21 @@ class AdminController extends Controller
             'rayon_id' => $validated['rayon_id'],
         ]);
 
-        $student->eskuls()->sync($validated['eskul_ids']);
+        // 100% PHP Logic: combine individual dropdowns or eskul_ids array
+        $syncIds = $validated['eskul_ids'] ?? [];
+        if (empty($syncIds)) {
+            $syncIds = array_values(array_filter([
+                $request->input('selected_eskul'),
+                $request->input('selected_senbud'),
+                $request->input('selected_produktif'),
+            ]));
+        }
+
+        if (!empty($syncIds)) {
+            $student->eskuls()->sync($syncIds);
+        }
+
+        Cache::forget('student_clash_count');
 
         return back()->with('success', 'Data siswa berhasil ditambahkan.');
     }
@@ -173,23 +202,12 @@ class AdminController extends Controller
             'nis' => 'required|string|max:20|unique:students,nis,' . $student->id,
             'name' => 'required|string|max:150',
             'rayon_id' => 'required|exists:rayons,id',
-            'eskul_ids' => 'required|array|min:2',
+            'selected_eskul' => 'nullable',
+            'selected_senbud' => 'nullable',
+            'selected_produktif' => 'nullable',
+            'eskul_ids' => 'nullable|array',
             'eskul_ids.*' => 'exists:eskuls,id',
-        ], [
-            'eskul_ids.required' => 'Setiap siswa wajib memilih minimal 1 kegiatan Ekstrakurikuler dan 1 kegiatan Seni Budaya.',
-            'eskul_ids.min' => 'Setiap siswa wajib memilih minimal 1 kegiatan Ekstrakurikuler dan 1 kegiatan Seni Budaya.',
         ]);
-
-        // Validate that student chooses at least 1 ESKUL/PRAMUKA and at least 1 SENBUD
-        $selectedEskuls = Eskul::whereIn('id', $validated['eskul_ids'])->get();
-        $hasEskul = $selectedEskuls->contains(fn($e) => in_array($e->type, ['ESKUL', 'PRAMUKA']));
-        $hasSenbud = $selectedEskuls->contains(fn($e) => $e->type === 'SENBUD');
-
-        if (!$hasEskul || !$hasSenbud) {
-            return back()->withErrors([
-                'eskul_ids' => 'Setiap siswa wajib memilih minimal 1 kegiatan Ekstrakurikuler dan 1 kegiatan Seni Budaya.',
-            ]);
-        }
 
         $student->update([
             'nis' => $validated['nis'],
@@ -197,7 +215,19 @@ class AdminController extends Controller
             'rayon_id' => $validated['rayon_id'],
         ]);
 
-        $student->eskuls()->sync($validated['eskul_ids']);
+        // 100% PHP Logic: combine individual dropdowns or eskul_ids array
+        $syncIds = $validated['eskul_ids'] ?? null;
+        if ($syncIds === null) {
+            $syncIds = array_values(array_filter([
+                $request->input('selected_eskul'),
+                $request->input('selected_senbud'),
+                $request->input('selected_produktif'),
+            ]));
+        }
+
+        $student->eskuls()->sync($syncIds);
+
+        Cache::forget('student_clash_count');
 
         return back()->with('success', 'Data siswa berhasil diperbarui.');
     }
@@ -306,6 +336,95 @@ class AdminController extends Controller
         }
         $user->delete();
         return back()->with('success', 'Pengguna berhasil dihapus.');
+    }
+
+    // =========================================================
+    // 4B. MANAJEMEN INSTRUKTUR (KHUSUS ROLE INSTRUKTUR)
+    // =========================================================
+    public function instructorIndex()
+    {
+        $instructors = User::whereHas('role', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ['%instruktur%']))
+            ->with(['role', 'eskuls'])
+            ->orderBy('name')
+            ->get();
+
+        return Inertia::render('Admin/Instructors/Index', compact('instructors'));
+    }
+
+    public function instructorStore(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|min:6',
+        ]);
+
+        $instrukturRole = Role::whereRaw('LOWER(name) LIKE ?', ['%instruktur%'])->first() 
+            ?? Role::find(3);
+
+        User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role_id' => $instrukturRole->id,
+        ]);
+
+        return back()->with('success', 'Akun Instruktur berhasil ditambahkan.');
+    }
+
+    public function instructorUpdate(Request $request, User $user)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email,' . $user->id,
+            'password' => 'nullable|min:6',
+        ]);
+
+        $updateData = [
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+        ];
+
+        if (!empty($validated['password'])) {
+            $updateData['password'] = Hash::make($validated['password']);
+        }
+
+        $user->update($updateData);
+        return back()->with('success', 'Data Akun Instruktur berhasil diperbarui.');
+    }
+
+    public function instructorDestroy(User $user)
+    {
+        if ($user->id === auth()->id()) {
+            return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+        $user->delete();
+        return back()->with('success', 'Akun Instruktur berhasil dihapus.');
+    }
+
+    // =========================================================
+    // 4C. MANAJEMEN AKUN PS (PEMBIMBING SISWA) FROM RAYON PAGE
+    // =========================================================
+    public function createPsUser(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|min:6',
+        ]);
+
+        $psRole = Role::whereRaw('LOWER(name) LIKE ?', ['%pembimbing%'])
+            ->orWhereRaw('LOWER(name) LIKE ?', ['%ps%'])
+            ->first() ?? Role::find(4);
+
+        User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => Hash::make($validated['password']),
+            'role_id' => $psRole->id,
+        ]);
+
+        return back()->with('success', 'Akun Guru Pembimbing Siswa (PS) berhasil dibuat.');
     }
 
     // =========================================================
@@ -511,135 +630,20 @@ class AdminController extends Controller
             // Cache the URL for future ease
             Cache::forever('gform_spreadsheet_url', $url);
 
-            // Parse CSV lines
-            $lines = explode("\n", str_replace("\r", "", $csvData));
-            if (count($lines) < 2) {
-                return back()->with('info', 'Spreadsheet tidak memiliki baris data.');
-            }
+            // Process spreadsheet data directly using Maatwebsite Laravel Excel
+            $tempPath = storage_path('app/temp_sheet_' . uniqid() . '.csv');
+            file_put_contents($tempPath, $csvData);
 
-            // Parse header row
-            $headerRow = str_getcsv(array_shift($lines));
-            $columnIndices = [];
-            foreach ($headerRow as $idx => $colName) {
-                $cleaned = strtolower(trim((string)$colName));
-                if (str_contains($cleaned, 'nis')) {
-                    $columnIndices['nis'] = $idx;
-                } elseif (str_contains($cleaned, 'nama')) {
-                    $columnIndices['nama'] = $idx;
-                } elseif (str_contains($cleaned, 'rayon') || str_contains($cleaned, 'rombel')) {
-                    $columnIndices['rayon'] = $idx;
-                } elseif (str_contains($cleaned, 'ekstrakurikuler') || (str_contains($cleaned, 'eskul') && !str_contains($cleaned, 'seni'))) {
-                    $columnIndices['eskul'] = $idx;
-                } elseif (str_contains($cleaned, 'seni') || str_contains($cleaned, 'senbud') || str_contains($cleaned, 'budaya')) {
-                    $columnIndices['senbud'] = $idx;
-                }
-            }
+            $import = new StudentsImport();
+            Excel::import($import, $tempPath);
+            @unlink($tempPath);
 
-            $imported = 0;
-            $updated = 0;
-            $complete = 0;
+            $imported = $import->getImportedCount();
+            $skipped = $import->getSkippedCount();
 
-            foreach ($lines as $line) {
-                if (empty(trim($line))) continue;
-                $row = str_getcsv($line);
+            Cache::forget('student_clash_count');
 
-                $nis = isset($columnIndices['nis']) ? trim($row[$columnIndices['nis']] ?? '') : '';
-                $name = isset($columnIndices['nama']) ? trim($row[$columnIndices['nama']] ?? '') : '';
-                $rayonName = isset($columnIndices['rayon']) ? trim($row[$columnIndices['rayon']] ?? '') : '';
-                $eskulName = isset($columnIndices['eskul']) ? trim($row[$columnIndices['eskul']] ?? '') : '';
-                $senbudName = isset($columnIndices['senbud']) ? trim($row[$columnIndices['senbud']] ?? '') : '';
-
-                if (empty($nis) || empty($name)) continue;
-
-                // Rayon resolution
-                $rayon = null;
-                if (!empty($rayonName)) {
-                    $rayon = Rayon::whereRaw('LOWER(name) = ?', [strtolower($rayonName)])->first();
-                    if (!$rayon) {
-                        $psUser = User::where('role_id', 4)->first();
-                        $rayon = Rayon::create([
-                            'name' => $rayonName,
-                            'ps_id' => $psUser ? $psUser->id : 1,
-                        ]);
-                    }
-                } else {
-                    $rayon = Rayon::first();
-                    if (!$rayon) {
-                        $rayon = Rayon::create(['name' => 'Rayon Umum', 'ps_id' => 1]);
-                    }
-                }
-
-                // Student
-                $student = Student::where('nis', $nis)->first();
-                if ($student) {
-                    $student->update([
-                        'name' => $name,
-                        'rayon_id' => $rayon ? $rayon->id : $student->rayon_id,
-                    ]);
-                    $updated++;
-                } else {
-                    $student = Student::create([
-                        'nis' => $nis,
-                        'name' => $name,
-                        'rayon_id' => $rayon ? $rayon->id : 1,
-                    ]);
-                    $imported++;
-                }
-
-                $eskulIds = [];
-                // Eskul (Ekstrakurikuler)
-                if (!empty($eskulName)) {
-                    $eskul = Eskul::where('type', '!=', 'SENBUD')
-                        ->where(function ($q) use ($eskulName) {
-                            $q->whereRaw('LOWER(name) = ?', [strtolower($eskulName)])
-                              ->orWhere('name', 'like', "%{$eskulName}%");
-                        })->first();
-
-                    if (!$eskul) {
-                        $instruktur = User::where('role_id', 3)->first();
-                        $eskul = Eskul::create([
-                            'name' => $eskulName,
-                            'type' => str_contains(strtolower($eskulName), 'pramuka') ? 'PRAMUKA' : 'ESKUL',
-                            'instruktur_id' => $instruktur ? $instruktur->id : 1,
-                        ]);
-                    }
-                    $eskulIds[] = $eskul->id;
-                }
-
-                // Senbud (Seni Budaya)
-                if (!empty($senbudName)) {
-                    $senbud = Eskul::where('type', 'SENBUD')
-                        ->where(function ($q) use ($senbudName) {
-                            $q->whereRaw('LOWER(name) = ?', [strtolower($senbudName)])
-                              ->orWhere('name', 'like', "%{$senbudName}%");
-                        })->first();
-
-                    if (!$senbud) {
-                        $instruktur = User::where('role_id', 3)->first();
-                        $senbud = Eskul::create([
-                            'name' => $senbudName,
-                            'type' => 'SENBUD',
-                            'instruktur_id' => $instruktur ? $instruktur->id : 1,
-                        ]);
-                    }
-                    $eskulIds[] = $senbud->id;
-                }
-
-                if (!empty($eskulIds)) {
-                    $student->eskuls()->syncWithoutDetaching($eskulIds);
-                }
-
-                // Check completeness
-                $stEskuls = $student->eskuls()->get();
-                $hasE = $stEskuls->contains(fn($e) => in_array($e->type, ['ESKUL', 'PRAMUKA']));
-                $hasS = $stEskuls->contains(fn($e) => $e->type === 'SENBUD');
-                if ($hasE && $hasS) {
-                    $complete++;
-                }
-            }
-
-            $totalProcessed = $imported + $updated;
-            return back()->with('success', "Sinkronisasi Google Spreadsheet berhasil! {$totalProcessed} siswa diproses ({$imported} baru, {$updated} diperbarui). {$complete} siswa telah lengkap memilih 1 Eskul & 1 Seni Budaya.");
+            return back()->with('success', "Sinkronisasi Google Spreadsheet berhasil via Laravel Excel! {$imported} siswa berhasil diproses" . ($skipped > 0 ? ", {$skipped} data dilewati/invalid." : '.'));
         } catch (\Exception $e) {
             return back()->withErrors(['sheet_url' => 'Terjadi kesalahan saat sinkronisasi: ' . $e->getMessage()]);
         }

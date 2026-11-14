@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Head, useForm, Link } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import CameraModal from '@/Components/CameraModal';
 
 export default function PresensiInput({ schedule, students = [], attendances = {} }) {
     // Initial attendance state map
@@ -24,6 +25,7 @@ export default function PresensiInput({ schedule, students = [], attendances = {
     const [statusFilter, setStatusFilter] = useState('ALL');
     const [showDocumentationSection, setShowDocumentationSection] = useState(false);
     const [photoPreview, setPhotoPreview] = useState(schedule.photo_url || null);
+    const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
 
     // Dynamic counts
     const totalStudents = students.length;
@@ -247,11 +249,23 @@ export default function PresensiInput({ schedule, students = [], attendances = {
 
                                 <div className="space-y-2">
                                     <label className="font-bold text-slate-700">Foto Bukti Pelaksanaan (Lib Foto)</label>
+                                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsCameraModalOpen(true)}
+                                            className="px-3.5 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-xs shrink-0"
+                                            title="Ambil foto langsung menggunakan kamera hp/laptop"
+                                        >
+                                            <i className="bi bi-camera-fill text-sm"></i>
+                                            <span>Ambil via Kamera (Depan/Belakang)</span>
+                                        </button>
+                                        <div className="text-[10px] text-slate-400 font-semibold text-center sm:text-left">atau upload dari galeri</div>
+                                    </div>
                                     <input
                                         type="file"
                                         accept="image/jpeg,image/png,image/jpg,image/webp"
                                         onChange={handlePhotoChange}
-                                        className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100"
+                                        className="w-full p-2 bg-slate-50 border border-slate-200 rounded-xl text-xs file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-purple-50 file:text-purple-700 hover:file:bg-purple-100"
                                     />
                                     {photoPreview && (
                                         <div className="pt-2">
@@ -402,7 +416,7 @@ export default function PresensiInput({ schedule, students = [], attendances = {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="px-7 py-3 bg-[#005b96] hover:bg-[#004e7c] text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-md shadow-sky-900/20 hover:shadow-lg transition-all disabled:opacity-50 flex items-center gap-2"
+                                className="px-7 py-3 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl font-black text-xs uppercase tracking-wider shadow-md shadow-sky-900/20 hover:shadow-lg transition-all disabled:opacity-50 flex items-center gap-2 active:scale-95"
                             >
                                 <i className="bi bi-cloud-arrow-up-fill text-sm"></i>
                                 <span>{processing ? 'Menyimpan Presensi & Foto...' : 'SIMPAN PRESENSI KEGIATAN'}</span>
@@ -411,6 +425,16 @@ export default function PresensiInput({ schedule, students = [], attendances = {
                     </div>
                 </form>
             </div>
+
+            <CameraModal
+                isOpen={isCameraModalOpen}
+                onClose={() => setIsCameraModalOpen(false)}
+                onCapture={(file, previewUrl) => {
+                    setData('photo', file);
+                    setPhotoPreview(previewUrl);
+                    setShowDocumentationSection(true);
+                }}
+            />
         </AuthenticatedLayout>
     );
 }

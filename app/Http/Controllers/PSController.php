@@ -13,12 +13,19 @@ use Inertia\Inertia;
 class PSController extends Controller
 {
     /**
-     * Monitoring Presensi & Keaktifan Siswa Rayon Bimbingan
+     * Monitoring Presensi & Keaktifan Siswa Rayon Bimbingan.
+     * Admin / Koordinator melihat SEMUA rayon & siswa.
      */
     public function monitoringRayon(Request $request)
     {
         $user = Auth::user();
-        $rayonIds = $user->rayons->pluck('id');
+
+        // Admin melihat semua siswa; PS hanya melihat rayon bimbingannya
+        if ($user->isAdmin()) {
+            $rayonIds = Rayon::pluck('id');
+        } else {
+            $rayonIds = $user->rayons->pluck('id');
+        }
 
         $query = Student::whereIn('rayon_id', $rayonIds)
             ->with(['rayon', 'eskuls', 'attendances.schedule.eskul']);
@@ -29,20 +36,26 @@ class PSController extends Controller
         }
 
         $students = $query->paginate(20)->withQueryString();
-        $rayons = $user->rayons;
+        $rayons   = $user->isAdmin() ? Rayon::all() : $user->rayons;
 
         return Inertia::render('PS/Rayon', compact('students', 'rayons'));
     }
 
     /**
-     * Daftar & Riwayat Pengajuan Dispensasi / Izin Siswa Rayon
+     * Daftar & Riwayat Pengajuan Dispensasi / Izin Siswa Rayon.
+     * Admin / Koordinator melihat SEMUA dispensasi.
      */
     public function dispensasiIndex()
     {
         $user = Auth::user();
-        $rayonIds = $user->rayons->pluck('id');
 
-        $students = Student::whereIn('rayon_id', $rayonIds)->get();
+        if ($user->isAdmin()) {
+            $students = Student::all();
+        } else {
+            $rayonIds = $user->rayons->pluck('id');
+            $students = Student::whereIn('rayon_id', $rayonIds)->get();
+        }
+
         $schedules = Schedule::with('eskul')->orderBy('activity_date', 'desc')->take(20)->get();
 
         $dispensasiList = Attendance::whereIn('student_id', $students->pluck('id'))
@@ -83,14 +96,18 @@ class PSController extends Controller
     }
 
     /**
-     * Laporan Rekapitulasi Rayon
+     * Laporan Rekapitulasi Rayon.
+     * Admin / Koordinator melihat SEMUA rayon.
      */
     public function laporanRayon()
     {
         $user = Auth::user();
-        $rayons = Rayon::where('ps_id', $user->id)
-            ->with(['students.attendances', 'students.eskuls'])
-            ->get();
+
+        $rayonQuery = Rayon::with(['students.attendances', 'students.eskuls']);
+        if (!$user->isAdmin()) {
+            $rayonQuery->where('ps_id', $user->id);
+        }
+        $rayons = $rayonQuery->get();
 
         return Inertia::render('PS/Laporan', compact('rayons'));
     }

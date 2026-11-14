@@ -38,7 +38,7 @@ export default function PSDispensasi({ dispensasiList, students = [], schedules 
 
                     <button
                         onClick={() => setIsCreateOpen(true)}
-                        className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 shrink-0"
+                        className="px-4 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 shrink-0 active:scale-95"
                     >
                         <i className="bi bi-file-earmark-plus"></i>
                         <span>Terbitkan Dispensasi / Izin</span>
@@ -160,7 +160,7 @@ export default function PSDispensasi({ dispensasiList, students = [], schedules 
                                 <button
                                     type="submit"
                                     disabled={createForm.processing}
-                                    className="flex-1 py-2 bg-sky-600 text-white rounded-xl font-bold shadow-xs"
+                                    className="flex-1 py-2 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl font-bold shadow-xs transition-all"
                                 >
                                     Terbitkan Izin
                                 </button>

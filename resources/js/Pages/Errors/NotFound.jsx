@@ -72,7 +72,7 @@ export default function NotFound({ attemptedUrl = '', dashboardUrl = '/dashboard
                 <div className="flex flex-col sm:flex-row gap-3">
                     <Link
                         href={dashboardUrl}
-                        className="flex-1 flex items-center justify-center gap-2 py-3 px-5 bg-[#0077b6] hover:bg-[#005b96] text-white rounded-2xl text-xs font-black transition-all shadow-lg shadow-sky-900/40 hover:-translate-y-0.5"
+                        className="flex-1 flex items-center justify-center gap-2 py-3 px-5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-2xl text-xs font-black transition-all shadow-lg shadow-sky-900/40 hover:-translate-y-0.5 active:scale-95"
                     >
                         <i className="bi bi-grid-fill" />
                         Ke Dashboard

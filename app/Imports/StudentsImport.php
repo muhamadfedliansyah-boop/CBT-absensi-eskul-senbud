@@ -1,10 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Imports;
 
 use App\Models\Eskul;
 use App\Models\Rayon;
 use App\Models\Student;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Model;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
@@ -16,14 +20,15 @@ class StudentsImport implements ToModel, WithHeadingRow, WithValidation, SkipsOn
 {
     use Importable, SkipsErrors;
 
-    private $importedCount = 0;
-    private $skippedCount = 0;
+    private int $importedCount = 0;
+    private int $skippedCount = 0;
+
 
     /**
      * Map each row to a Student model.
      * Supports columns: nis, nama/name/nama_lengkap, rayon, eskul/ekstrakurikuler, senbud/seni_budaya
      */
-    public function model(array $row)
+    public function model(array $row): Model|array|null
     {
         // Normalize keys
         $cleanRow = [];

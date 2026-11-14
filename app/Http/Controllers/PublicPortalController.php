@@ -188,24 +188,104 @@ class PublicPortalController extends Controller
         });
 
         // 2. Global Statistics
-        $globalAvg = 88.6;
         $totalStudents = Student::count() > 0 ? Student::count() : 948;
         $totalEskuls = 32; // Display target as in mockup
         $meetingsProgress = "9 / 9";
         $topEskul = "Pramuka & Koding";
 
-        // 3. Weekly Trend Data (M1 - M9)
-        $weeklyTrend = [
-            ['week' => 'M1', 'pct' => 94, 'title' => 'Orientasi'],
-            ['week' => 'M2', 'pct' => 91, 'title' => 'Dasar 1'],
-            ['week' => 'M3', 'pct' => 95, 'title' => 'Dasar 2'],
-            ['week' => 'M4', 'pct' => 80, 'title' => 'Pra UTS'],
-            ['week' => 'M5', 'pct' => 89, 'title' => 'Kajian Teknis'],
-            ['week' => 'M6', 'pct' => 84, 'title' => 'Simulasi'],
-            ['week' => 'M7', 'pct' => 92, 'title' => 'Pengayaan'],
-            ['week' => 'M8', 'pct' => 88, 'title' => 'Gladi Karya'],
-            ['week' => 'M9', 'pct' => 96, 'title' => 'Evaluasi'],
+        // 3. Weekly Trend Data (M1 - M9) — computed from real attendance data
+        //
+        // Strategy: rank all schedules globally by activity_date (ascending),
+        // assign each a "meeting number" (1–9), then for each slot aggregate
+        // attendance records across ALL eskuls that held a session in that slot
+        // and compute the overall hadir-percentage.
+        //
+        // Fallback labels (used when no material_text is available):
+        $fallbackTitles = [
+            'M1' => 'Orientasi',
+            'M2' => 'Dasar 1',
+            'M3' => 'Dasar 2',
+            'M4' => 'Pra UTS',
+            'M5' => 'Kajian Teknis',
+            'M6' => 'Simulasi',
+            'M7' => 'Pengayaan',
+            'M8' => 'Gladi Karya',
+            'M9' => 'Evaluasi',
         ];
+
+        // Load all schedules ordered by date, eager-load attendance counts
+        $allSchedules = Schedule::withCount([
+            'attendances',
+            'attendances as hadir_count' => function ($q) {
+                $q->where('status', 'HADIR');
+            },
+        ])->orderBy('activity_date', 'asc')->get();
+
+        // Group schedules by their sequential date rank (1st unique date = slot 1, etc.)
+        // We use the per-eskul session index: for each eskul, its nth schedule = slot n.
+        // Aggregate all eskul-slot-n sessions together for the global bar chart.
+        $eskulSlots = []; // [eskul_id => session_index]
+        $slotData   = []; // [slot_index => ['total' => N, 'hadir' => N, 'material' => str]]
+
+        foreach ($allSchedules as $sch) {
+            $eskulId = $sch->eskul_id;
+            if (!isset($eskulSlots[$eskulId])) {
+                $eskulSlots[$eskulId] = 0;
+            }
+            $slotIdx = $eskulSlots[$eskulId]; // 0-based
+            $eskulSlots[$eskulId]++;
+
+            if ($slotIdx >= 9) {
+                continue; // only track up to 9 sessions per eskul
+            }
+
+            if (!isset($slotData[$slotIdx])) {
+                $slotData[$slotIdx] = ['total' => 0, 'hadir' => 0, 'material' => null];
+            }
+
+            $slotData[$slotIdx]['total'] += $sch->attendances_count;
+            $slotData[$slotIdx]['hadir'] += $sch->hadir_count;
+
+            // Use first non-empty material_text found for this slot as the title
+            if (empty($slotData[$slotIdx]['material']) && !empty($sch->material_text)) {
+                $slotData[$slotIdx]['material'] = $sch->material_text;
+            }
+        }
+
+        $weeklyTrend = [];
+        $totalHadirAll = 0;
+        $totalAttAll   = 0;
+
+        for ($i = 0; $i < 9; $i++) {
+            $label = 'M' . ($i + 1);
+            $key   = $label;
+
+            if (isset($slotData[$i]) && $slotData[$i]['total'] > 0) {
+                // Real data available for this slot
+                $pct   = (int) round(($slotData[$i]['hadir'] / $slotData[$i]['total']) * 100);
+                $title = !empty($slotData[$i]['material'])
+                    ? mb_substr($slotData[$i]['material'], 0, 14)
+                    : ($fallbackTitles[$key] ?? $label);
+                $totalHadirAll += $slotData[$i]['hadir'];
+                $totalAttAll   += $slotData[$i]['total'];
+            } else {
+                // No attendance data yet for this slot — show as pending/empty
+                $pct   = 0;
+                $title = $fallbackTitles[$key] ?? $label;
+            }
+
+            $weeklyTrend[] = [
+                'week'    => $label,
+                'pct'     => $pct,
+                'title'   => $title,
+                'pending' => !isset($slotData[$i]) || $slotData[$i]['total'] === 0,
+            ];
+        }
+
+        // Global average: computed from real data; fallback to 0 if no records yet
+        $globalAvg = $totalAttAll > 0
+            ? round(($totalHadirAll / $totalAttAll) * 100, 1)
+            : 0;
 
         // 4. Room schedules for the upcoming dates
         $upcomingSchedules = Schedule::with(['eskul', 'sanggaRooms.sangga'])

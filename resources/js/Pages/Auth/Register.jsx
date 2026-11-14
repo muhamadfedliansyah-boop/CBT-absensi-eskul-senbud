@@ -51,7 +51,7 @@ export default function Register() {
 
                         {/* REGISTER TAB (Active Notch) */}
                         <div className="w-48 bg-white py-2.5 px-6 rounded-l-full shadow-lg flex items-center justify-start transition-all transform translate-x-0">
-                            <span className="font-black text-xs sm:text-sm tracking-wider text-[#005b96] uppercase">REGISTER</span>
+                            <span className="font-black text-xs sm:text-sm tracking-wider text-[#0077b6] uppercase">REGISTER</span>
                         </div>
                     </div>
 
@@ -195,7 +195,7 @@ export default function Register() {
                                 <button
                                     type="submit"
                                     disabled={processing}
-                                    className="px-8 py-2.5 bg-[#0077b6] hover:bg-[#005b96] text-white font-extrabold text-xs sm:text-sm tracking-wider uppercase rounded-full shadow-lg shadow-sky-600/30 hover:shadow-xl hover:shadow-sky-600/40 transition-all transform active:scale-95 disabled:opacity-50"
+                                    className="px-8 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white font-extrabold text-xs sm:text-sm tracking-wider uppercase rounded-full shadow-lg shadow-sky-600/30 hover:shadow-xl hover:shadow-sky-600/40 transition-all transform active:scale-95 disabled:opacity-50"
                                 >
                                     {processing ? 'Mendaftar...' : 'DAFTAR SEKARANG'}
                                 </button>

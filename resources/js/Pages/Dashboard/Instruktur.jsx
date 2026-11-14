@@ -42,14 +42,14 @@ export default function InstrukturDashboard({
             <div className="space-y-6">
 
                 {/* 1. TOP BANNER WELCOME */}
-                <div className="bg-gradient-to-r from-[#005b96] via-[#006ca7] to-[#004e7c] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-sky-950/10 relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div className="bg-gradient-to-r from-[#0077b6] via-[#005f9e] to-[#004e7c] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-sky-950/10 relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-6">
                     {/* Background subtle radial glow */}
                     <div className="absolute top-0 right-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none"></div>
 
                     <div className="space-y-3 relative z-10 max-w-2xl">
                         <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 rounded-lg text-xs font-bold text-sky-100 backdrop-blur-md">
                             <span className="w-2 h-2 rounded-full bg-sky-300 animate-ping"></span>
-                            <span>SEMESTER GANJIL 2024/2025 • Panel Instruktur Eskul & Senbud</span>
+                            <span>SEMESTER GANJIL • Panel Instruktur Eskul & Senbud</span>
                         </div>
                         <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
                             Selamat Datang, {userName}
@@ -416,7 +416,7 @@ export default function InstrukturDashboard({
                                             {latestSchedule ? (
                                                 <Link
                                                     href={`/instruktur/presensi/${latestSchedule.id}`}
-                                                    className="flex-1 py-2.5 px-4 bg-[#005b96] hover:bg-[#004e7c] text-white rounded-xl text-xs font-extrabold transition-all shadow-md shadow-sky-900/15 flex items-center justify-center gap-2"
+                                                    className="flex-1 py-2.5 px-4 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-extrabold transition-all shadow-md shadow-sky-900/15 flex items-center justify-center gap-2"
                                                 >
                                                     <i className="bi bi-pencil-square"></i>
                                                     <span>Input Presensi</span>
@@ -424,7 +424,7 @@ export default function InstrukturDashboard({
                                             ) : (
                                                 <Link
                                                     href="/instruktur/my-eskul"
-                                                    className="flex-1 py-2.5 px-4 bg-[#005b96] hover:bg-[#004e7c] text-white rounded-xl text-xs font-extrabold transition-all shadow-md shadow-sky-900/15 flex items-center justify-center gap-2"
+                                                    className="flex-1 py-2.5 px-4 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-extrabold transition-all shadow-md shadow-sky-900/15 flex items-center justify-center gap-2"
                                                 >
                                                     <i className="bi bi-journal-text"></i>
                                                     <span>Buka Cabang</span>
@@ -565,7 +565,7 @@ export default function InstrukturDashboard({
                                                 <div className="flex items-center justify-between gap-2">
                                                     <div className="flex items-center gap-3">
                                                         <div className={`w-10 h-10 rounded-xl text-white flex flex-col items-center justify-center font-black text-xs shrink-0 shadow-xs ${
-                                                            isToday ? 'bg-[#005b96]' : isPast ? 'bg-slate-500' : 'bg-emerald-700'
+                                                            isToday ? 'bg-[#0077b6]' : isPast ? 'bg-slate-500' : 'bg-emerald-700'
                                                         }`}>
                                                             <span className="text-[8px] opacity-75 leading-none uppercase">{sch.eskul?.type || 'SKL'}</span>
                                                             <i className="bi bi-calendar3 text-sm leading-none mt-0.5"></i>
@@ -603,7 +603,7 @@ export default function InstrukturDashboard({
                                                         <div className="flex gap-1">
                                                             <Link
                                                                 href={`/instruktur/presensi/${sch.id}`}
-                                                                className="px-2.5 py-1 bg-[#005b96] hover:bg-[#004e7c] text-white rounded-lg text-[10px] font-bold transition-all"
+                                                                className="px-2.5 py-1 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-lg text-[10px] font-bold transition-all"
                                                             >
                                                                 Presensi
                                                             </Link>
@@ -627,7 +627,7 @@ export default function InstrukturDashboard({
                             <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
                                 <Link
                                     href="/instruktur/rekap"
-                                    className="font-bold text-[#005b96] hover:text-[#004e7c] flex items-center gap-1.5"
+                                    className="font-bold text-[#0077b6] hover:text-[#004e7c] flex items-center gap-1.5"
                                 >
                                     <i className="bi bi-file-earmark-spreadsheet-fill text-sm text-emerald-600"></i>
                                     <span>Buka Rekap Lengkap & Persentase Siswa</span>

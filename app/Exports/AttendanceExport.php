@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Exports;
 
 use App\Models\Attendance;
@@ -16,17 +18,14 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class AttendanceExport implements FromCollection, WithHeadings, WithMapping, WithTitle, ShouldAutoSize, WithStyles
 {
-    private $eskulId;
-    private $scheduleId;
-
-    public function __construct($eskulId = null, $scheduleId = null)
-    {
-        $this->eskulId = $eskulId;
-        $this->scheduleId = $scheduleId;
-    }
+    public function __construct(
+        public readonly ?int $eskulId = null,
+        public readonly ?int $scheduleId = null,
+    ) {}
 
     public function collection(): Enumerable
     {
+
         $query = Attendance::with(['student.rayon', 'schedule.eskul', 'recordedBy']);
 
         if ($this->scheduleId) {

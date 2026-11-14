@@ -753,8 +753,8 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col md:flex-row items-center justify-between gap-4 text-xs font-medium text-slate-500">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-6 h-6 rounded-lg bg-[#005288] text-white flex items-center justify-center font-bold text-[10px]">
-                        ✓
+                    <div class="w-6 h-6 rounded-lg bg-[#005288] text-white flex items-center justify-center font-bold text-[11px]">
+                        <i class="bi bi-check-lg"></i>
                     </div>
                     <span>© 2025 SIM–ESKUL CBT Presensi Eskul & Seni Budaya Sekolah</span>
                 </div>
@@ -868,7 +868,7 @@
             </div>
 
             <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center text-xs text-slate-500 font-semibold">
-                <span>💡 Data kehadiran diperbarui otomatis saat instruktur selesai mencatat</span>
+                <span class="flex items-center gap-1.5"><i class="bi bi-info-circle-fill text-sky-600"></i> Data kehadiran diperbarui otomatis saat instruktur selesai mencatat</span>
                 <button onclick="closeModal('modal-presensi-mandiri')" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl">
                     Tutup
                 </button>

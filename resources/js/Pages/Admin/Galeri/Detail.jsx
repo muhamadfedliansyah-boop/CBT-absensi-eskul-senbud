@@ -59,8 +59,8 @@ export default function GaleriDetail({ schedule, summary }) {
 
     const statusColors = {
         HADIR: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-        SAKIT: 'bg-amber-50 text-amber-700 border-amber-200',
-        IZIN: 'bg-sky-50 text-sky-700 border-sky-200',
+        SAKIT: 'bg-sky-50 text-sky-700 border-sky-200',
+        IZIN: 'bg-amber-50 text-amber-700 border-amber-200',
         ALPA: 'bg-rose-50 text-rose-700 border-rose-200',
         DISPEN: 'bg-purple-50 text-purple-700 border-purple-200',
     };
@@ -128,20 +128,25 @@ export default function GaleriDetail({ schedule, summary }) {
 
                             {/* Attendance Summary Badges */}
                             <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
-                                <span className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    ✓ Hadir: {summary?.hadir || 0}
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                    <i className="bi bi-check-circle-fill text-emerald-600"></i>
+                                    <span>Hadir: {summary?.hadir || 0}</span>
                                 </span>
-                                <span className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
-                                    🤒 Sakit: {summary?.sakit || 0}
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                                    <i className="bi bi-bandaid text-sky-600"></i>
+                                    <span>Sakit: {summary?.sakit || 0}</span>
                                 </span>
-                                <span className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
-                                    📋 Izin: {summary?.izin || 0}
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                                    <i className="bi bi-card-checklist text-amber-600"></i>
+                                    <span>Izin: {summary?.izin || 0}</span>
                                 </span>
-                                <span className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
-                                    ✗ Alpa: {summary?.alpa || 0}
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
+                                    <i className="bi bi-x-circle-fill text-rose-600"></i>
+                                    <span>Alpa: {summary?.alpa || 0}</span>
                                 </span>
-                                <span className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
-                                    📝 Dispen: {summary?.dispen || 0}
+                                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-purple-50 text-purple-700 border border-purple-200">
+                                    <i className="bi bi-file-earmark-medical text-purple-600"></i>
+                                    <span>Dispen: {summary?.dispen || 0}</span>
                                 </span>
                                 <span className="px-3 py-1.5 rounded-xl text-[11px] font-bold bg-slate-800 text-white">
                                     {summary?.percentage || 0}% Kehadiran
@@ -171,7 +176,7 @@ export default function GaleriDetail({ schedule, summary }) {
                                 onClick={() => setFilterStatus(st)}
                                 className={`px-3 py-1.5 rounded-xl text-[10px] font-bold border transition-all ${
                                     filterStatus === st
-                                        ? 'bg-sky-600 text-white border-sky-600'
+                                        ? 'bg-[#0077b6] text-white border-[#0077b6]'
                                         : 'bg-white text-slate-600 border-slate-200 hover:border-sky-300'
                                 }`}
                             >

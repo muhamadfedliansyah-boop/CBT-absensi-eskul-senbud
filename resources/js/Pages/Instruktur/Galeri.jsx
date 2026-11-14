@@ -336,7 +336,7 @@ export default function GaleriInstruktur({
                                     </a>
                                     <Link
                                         href={`/instruktur/jadwal/materi/${previewImage.id}`}
-                                        className="px-3.5 py-1.5 bg-[#0077b6] hover:bg-[#005b96] text-white font-bold rounded-xl transition-colors flex items-center gap-1.5"
+                                        className="px-3.5 py-1.5 bg-[#0077b6] hover:bg-[#005f93] text-white font-bold rounded-xl transition-colors flex items-center gap-1.5 active:scale-95"
                                     >
                                         <i className="bi bi-pencil-square"></i>
                                         <span>Edit / Ganti Foto</span>

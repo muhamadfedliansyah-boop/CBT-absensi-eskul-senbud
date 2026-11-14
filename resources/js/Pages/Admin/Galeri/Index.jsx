@@ -78,7 +78,7 @@ export default function GaleriIndex({ schedules }) {
                                             <i className="bi bi-camera text-3xl text-slate-300"></i>
                                         </div>
                                         {/* Type Badge */}
-                                        <span className="absolute top-3 left-3 px-2.5 py-1 bg-sky-600/90 backdrop-blur-sm text-white text-[10px] font-bold rounded-lg uppercase tracking-wider">
+                                        <span className="absolute top-3 left-3 px-2.5 py-1 bg-[#0077b6]/90 backdrop-blur-sm text-white text-[10px] font-bold rounded-lg uppercase tracking-wider">
                                             {schedule.eskul?.type || 'ESKUL'}
                                         </span>
                                         {/* Attendance Badge */}
@@ -136,7 +136,7 @@ export default function GaleriIndex({ schedules }) {
                                 dangerouslySetInnerHTML={{ __html: link.label }}
                                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
                                     link.active
-                                        ? 'bg-sky-600 text-white'
+                                        ? 'bg-[#0077b6] text-white shadow-xs'
                                         : link.url
                                         ? 'bg-slate-50 text-slate-600 hover:bg-slate-100 border border-slate-200'
                                         : 'text-slate-300 pointer-events-none'

@@ -25,6 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'role'                      => \App\Http\Middleware\CheckRole::class,
             'only.instruktur.register'  => \App\Http\Middleware\EnsureOnlyInstrukturRegistration::class,
+            'owasp.login'               => \App\Http\Middleware\OWASPLoginMiddleware::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

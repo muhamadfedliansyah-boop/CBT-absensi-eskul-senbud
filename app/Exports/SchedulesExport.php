@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Exports;
 
 use App\Models\Schedule;
@@ -14,15 +16,13 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class SchedulesExport implements FromCollection, WithHeadings, WithMapping, WithTitle, ShouldAutoSize, WithStyles
 {
-    private $eskulId;
-
-    public function __construct($eskulId = null)
-    {
-        $this->eskulId = $eskulId;
-    }
+    public function __construct(
+        public readonly ?int $eskulId = null,
+    ) {}
 
     public function collection(): Enumerable
     {
+
         $query = Schedule::with(['eskul.instruktur', 'attendances']);
 
         if ($this->eskulId) {

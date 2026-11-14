@@ -79,7 +79,7 @@ export default function RekapInstruktur({
             <div className="space-y-6">
                 
                 {/* 1. Header Banner & Quick Actions */}
-                <div className="bg-gradient-to-r from-[#005b96] via-[#006ca7] to-[#004e7c] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-sky-950/10 relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6 print:hidden">
+                <div className="bg-gradient-to-r from-[#0077b6] via-[#005f9e] to-[#004e7c] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-sky-950/10 relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6 print:hidden">
                     <div className="space-y-2 relative z-10 max-w-2xl">
                         <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 rounded-lg text-xs font-bold text-sky-100 backdrop-blur-md">
                             <i className="bi bi-file-earmark-spreadsheet-fill"></i>
@@ -534,7 +534,7 @@ export default function RekapInstruktur({
                                             <div className="flex items-center gap-1.5">
                                                 <Link
                                                     href={`/instruktur/presensi/${sch.id}`}
-                                                    className="px-3 py-1.5 bg-[#0077b6] hover:bg-[#005b96] text-white font-bold rounded-xl text-xs transition-colors shadow-xs"
+                                                    className="px-3 py-1.5 bg-[#0077b6] hover:bg-[#005f93] text-white font-bold rounded-xl text-xs transition-colors shadow-xs active:scale-95"
                                                 >
                                                     Presensi
                                                 </Link>

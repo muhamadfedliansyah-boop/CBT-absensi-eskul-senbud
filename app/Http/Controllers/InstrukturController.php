@@ -15,14 +15,20 @@ use Inertia\Inertia;
 class InstrukturController extends Controller
 {
     /**
-     * Daftar Eskul yang diampu oleh instruktur yang sedang login
+     * Daftar Eskul yang diampu oleh instruktur yang sedang login.
+     * Admin / Koordinator melihat SEMUA eskul.
      */
     public function myEskul()
     {
-        $userId = Auth::id();
-        $myEskuls = Eskul::where('instruktur_id', $userId)
-            ->with(['students.rayon', 'schedules' => fn($q) => $q->orderBy('activity_date', 'asc'), 'sanggas'])
-            ->get();
+        $user   = Auth::user();
+        $query  = Eskul::with(['students.rayon', 'schedules' => fn($q) => $q->orderBy('activity_date', 'asc'), 'sanggas']);
+
+        // Admin melihat semua eskul; instruktur biasa hanya melihat eskul miliknya
+        if (!$user->isAdmin()) {
+            $query->where('instruktur_id', $user->id);
+        }
+
+        $myEskuls = $query->get();
 
         return Inertia::render('Instruktur/MyEskul', compact('myEskuls'));
     }
@@ -101,12 +107,17 @@ class InstrukturController extends Controller
     }
 
     /**
-     * Galeri / Library Foto Dokumentasi Kegiatan Instruktur
+     * Galeri / Library Foto Dokumentasi Kegiatan Instruktur.
+     * Admin / Koordinator melihat SEMUA eskul.
      */
     public function galeriIndex(Request $request)
     {
-        $userId = Auth::id();
-        $myEskuls = Eskul::where('instruktur_id', $userId)->get();
+        $user    = Auth::user();
+        $eskulQuery = Eskul::query();
+        if (!$user->isAdmin()) {
+            $eskulQuery->where('instruktur_id', $user->id);
+        }
+        $myEskuls = $eskulQuery->get();
         $eskulIds = $myEskuls->pluck('id');
 
         $selectedEskulId = $request->input('eskul_id');
@@ -137,14 +148,17 @@ class InstrukturController extends Controller
     }
 
     /**
-     * Rekapitulasi Presensi & Persentase Kehadiran Siswa
+     * Rekapitulasi Presensi & Persentase Kehadiran Siswa.
+     * Admin / Koordinator melihat SEMUA eskul.
      */
     public function rekapIndex(Request $request)
     {
-        $userId = Auth::id();
-        $myEskuls = Eskul::where('instruktur_id', $userId)
-            ->with(['students.rayon', 'schedules' => fn($q) => $q->orderBy('activity_date', 'asc')->with('attendances')])
-            ->get();
+        $user = Auth::user();
+        $eskulQuery = Eskul::with(['students.rayon', 'schedules' => fn($q) => $q->orderBy('activity_date', 'asc')->with('attendances')]);
+        if (!$user->isAdmin()) {
+            $eskulQuery->where('instruktur_id', $user->id);
+        }
+        $myEskuls = $eskulQuery->get();
 
         $selectedEskulId = $request->input('eskul_id', $myEskuls->first()?->id);
         $activeEskul = $myEskuls->firstWhere('id', $selectedEskulId) ?? $myEskuls->first();

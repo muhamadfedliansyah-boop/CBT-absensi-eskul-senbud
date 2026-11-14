@@ -121,9 +121,9 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
             <Head title="Jadwal & Ruangan - SIBAS" />
 
             <div className="space-y-6">
-                
+
                 {/* Header Banner */}
-                <div className="bg-gradient-to-r from-[#005b96] via-[#006ca7] to-[#004e7c] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-sky-950/10 relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div className="bg-gradient-to-r from-[#0077b6] via-[#005f9e] to-[#004e7c] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-sky-950/10 relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
                     <div className="space-y-2 relative z-10 max-w-2xl">
                         <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 rounded-lg text-xs font-bold text-sky-100 backdrop-blur-md">
                             <i className="bi bi-calendar-check-fill"></i>
@@ -143,7 +143,7 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                             type="file"
                             ref={importFileRef}
                             onChange={handleImportExcel}
-                            accept=".xlsx,.xls,.csv"
+                            accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"
                             className="hidden"
                         />
 
@@ -152,7 +152,7 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                             type="button"
                             onClick={() => setIsHelpModalOpen(true)}
                             className="px-3.5 py-2.5 bg-white/15 hover:bg-white/25 text-white border border-white/20 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 backdrop-blur-md"
-                            title="Petunjuk Format Excel"
+                            title="Petunjuk Format Excel / Spreadsheet"
                         >
                             <i className="bi bi-info-circle"></i>
                             <span className="hidden sm:inline">Format Excel</span>
@@ -162,19 +162,20 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                         <button
                             type="button"
                             onClick={() => importFileRef.current?.click()}
-                            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 shadow-md shadow-emerald-950/20"
+                            className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 shadow-md shadow-emerald-950/20 active:scale-95"
+                            title="Import jadwal dari file Excel / Spreadsheet (.xlsx, .xls, .csv)"
                         >
                             <i className="bi bi-file-earmark-arrow-up-fill"></i>
-                            <span>Import Excel</span>
+                            <span>Import Excel / Spreadsheet</span>
                         </button>
 
                         {/* Export Excel */}
                         <button
                             type="button"
                             onClick={handleExportExcel}
-                            className="px-4 py-2.5 bg-sky-700 hover:bg-sky-800 text-white border border-sky-400/40 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 shadow-md shadow-sky-950/20"
+                            className="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white border border-white/20 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 backdrop-blur-md active:scale-95 shadow-xs"
                         >
-                            <i className="bi bi-file-earmark-arrow-down-fill"></i>
+                            <i className="bi bi-file-earmark-arrow-down-fill text-emerald-300"></i>
                             <span>Export Excel</span>
                         </button>
 
@@ -182,9 +183,9 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                         <button
                             type="button"
                             onClick={() => setIsCreateModalOpen(true)}
-                            className="px-4 py-2.5 bg-white hover:bg-sky-50 text-slate-900 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 shadow-md shadow-sky-950/20"
+                            className="px-4 py-2.5 bg-white hover:bg-sky-50 text-slate-900 rounded-xl text-xs font-extrabold transition-all flex items-center gap-2 shadow-md shadow-sky-950/20 active:scale-95"
                         >
-                            <i className="bi bi-plus-circle-fill text-sky-700"></i>
+                            <i className="bi bi-plus-circle-fill text-[#0077b6]"></i>
                             <span>Tambah Jadwal</span>
                         </button>
                     </div>
@@ -231,11 +232,10 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                                 key={t}
                                 type="button"
                                 onClick={() => setFilterType(t)}
-                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                                    filterType === t
+                                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${filterType === t
                                         ? 'bg-[#0077b6] text-white shadow-xs'
                                         : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                                }`}
+                                    }`}
                             >
                                 {t === 'ALL' ? 'Semua Tipe' : t}
                             </button>
@@ -312,8 +312,28 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                                                             </span>
                                                         )}
                                                     </div>
-                                                    <div className="text-[10px] text-sky-700 font-bold uppercase mt-0.5">
-                                                        {sch.eskul?.type || 'ESKUL'}
+                                                    <div className="mt-1">
+                                                        {sch.eskul?.type === 'SENBUD' ? (
+                                                            <span className="px-2 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1">
+                                                                <i className="bi bi-palette-fill text-purple-500"></i>
+                                                                <span>Seni Budaya</span>
+                                                            </span>
+                                                        ) : sch.eskul?.type === 'PRODUKTIF' ? (
+                                                            <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1">
+                                                                <i className="bi bi-laptop text-emerald-500"></i>
+                                                                <span>Produktif</span>
+                                                            </span>
+                                                        ) : sch.eskul?.type === 'PRAMUKA' ? (
+                                                            <span className="px-2 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1">
+                                                                <i className="bi bi-compass-fill text-amber-500"></i>
+                                                                <span>Pramuka</span>
+                                                            </span>
+                                                        ) : (
+                                                            <span className="px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-200 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1">
+                                                                <i className="bi bi-award-fill text-sky-500"></i>
+                                                                <span>Ekstrakurikuler</span>
+                                                            </span>
+                                                        )}
                                                     </div>
                                                 </td>
                                                 <td className="py-3">
@@ -535,16 +555,7 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                                 />
                             </div>
 
-                            <div>
-                                <label className="font-bold text-slate-700">Topik / Agenda Materi (Opsional)</label>
-                                <textarea
-                                    rows={2}
-                                    value={createForm.data.material_text}
-                                    onChange={(e) => createForm.setData('material_text', e.target.value)}
-                                    placeholder="Tuliskan topik atau target pembelajaran sesi ini..."
-                                    className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/20"
-                                ></textarea>
-                            </div>
+
 
                             <div className="flex gap-2.5 pt-3">
                                 <button
@@ -647,16 +658,7 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                                 />
                             </div>
 
-                            <div>
-                                <label className="font-bold text-slate-700">Topik / Agenda Materi (Opsional)</label>
-                                <textarea
-                                    rows={2}
-                                    value={editForm.data.material_text}
-                                    onChange={(e) => editForm.setData('material_text', e.target.value)}
-                                    placeholder="Tuliskan topik atau target pembelajaran sesi ini..."
-                                    className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/20"
-                                ></textarea>
-                            </div>
+
 
                             <div className="flex gap-2.5 pt-3">
                                 <button
@@ -682,3 +684,4 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
         </AuthenticatedLayout>
     );
 }
+

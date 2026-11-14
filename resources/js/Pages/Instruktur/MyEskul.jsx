@@ -53,9 +53,27 @@ export default function MyEskul({ myEskuls = [] }) {
                                 <div key={idx} className="bg-white rounded-3xl p-6 border-t-4 border-t-[#0077b6] border border-slate-200/80 shadow-xs space-y-5 flex flex-col justify-between">
                                     <div className="space-y-4">
                                         <div className="flex items-center justify-between">
-                                            <span className="px-3 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded-full text-[10px] font-extrabold uppercase">
-                                                {eskul.type}
-                                            </span>
+                                            {eskul.type === 'SENBUD' ? (
+                                                <span className="px-2.5 py-1 bg-purple-50 text-purple-700 border border-purple-200 rounded-full text-[10px] font-extrabold flex items-center gap-1">
+                                                    <i className="bi bi-palette-fill text-purple-500"></i>
+                                                    <span>Seni Budaya</span>
+                                                </span>
+                                            ) : eskul.type === 'PRODUKTIF' ? (
+                                                <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-extrabold flex items-center gap-1">
+                                                    <i className="bi bi-laptop text-emerald-500"></i>
+                                                    <span>Produktif</span>
+                                                </span>
+                                            ) : eskul.type === 'PRAMUKA' ? (
+                                                <span className="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-[10px] font-extrabold flex items-center gap-1">
+                                                    <i className="bi bi-compass-fill text-amber-500"></i>
+                                                    <span>Pramuka</span>
+                                                </span>
+                                            ) : (
+                                                <span className="px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded-full text-[10px] font-extrabold flex items-center gap-1">
+                                                    <i className="bi bi-award-fill text-sky-500"></i>
+                                                    <span>Ekstrakurikuler</span>
+                                                </span>
+                                            )}
                                             <span className="text-xs font-bold text-slate-500">
                                                 {studentCount} Siswa Terdaftar
                                             </span>
@@ -126,7 +144,7 @@ export default function MyEskul({ myEskuls = [] }) {
                                                             <div className="flex items-center gap-1.5 shrink-0">
                                                                 <Link
                                                                     href={`/instruktur/presensi/${sch.id}`}
-                                                                    className="px-3 py-1.5 bg-[#0077b6] hover:bg-[#005b96] text-white rounded-xl text-xs font-bold transition-all shadow-xs"
+                                                                    className="px-3 py-1.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-bold transition-all shadow-xs active:scale-95"
                                                                 >
                                                                     Absen
                                                                 </Link>

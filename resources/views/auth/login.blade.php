@@ -298,14 +298,14 @@
                         <span class="flex items-center gap-1.5"><i class="bi bi-key-fill text-sky-600"></i> Akun Uji Coba Role (Klik Cepat):</span>
                     </div>
                     <div class="flex flex-wrap gap-1.5">
-                        <button type="button" onclick="fillLogin('admin@sekolah.sch.id', 'password123')" class="px-2.5 py-1 bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 rounded-lg border border-slate-200 font-bold transition-all text-[11px] shadow-2xs">
-                            👑 Admin (Bu Elvia)
+                        <button type="button" onclick="fillLogin('admin@sekolah.sch.id', 'password123')" class="px-2.5 py-1 bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 rounded-lg border border-slate-200 font-bold transition-all text-[11px] shadow-2xs inline-flex items-center">
+                            <i class="bi bi-shield-lock-fill text-amber-500 mr-1"></i> Admin (Bu Elvia)
                         </button>
-                        <button type="button" onclick="fillLogin('fajar@sekolah.sch.id', 'password123')" class="px-2.5 py-1 bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 rounded-lg border border-slate-200 font-bold transition-all text-[11px] shadow-2xs">
-                            🤖 Instruktur (Pak Fajar)
+                        <button type="button" onclick="fillLogin('fajar@sekolah.sch.id', 'password123')" class="px-2.5 py-1 bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 rounded-lg border border-slate-200 font-bold transition-all text-[11px] shadow-2xs inline-flex items-center">
+                            <i class="bi bi-person-badge-fill text-sky-600 mr-1"></i> Instruktur (Pak Fajar)
                         </button>
-                        <button type="button" onclick="fillLogin('dedi@sekolah.sch.id', 'password123')" class="px-2.5 py-1 bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 rounded-lg border border-slate-200 font-bold transition-all text-[11px] shadow-2xs">
-                            👥 PS / Guru (Pak Dedi)
+                        <button type="button" onclick="fillLogin('dedi@sekolah.sch.id', 'password123')" class="px-2.5 py-1 bg-white hover:bg-sky-50 text-slate-700 hover:text-sky-700 rounded-lg border border-slate-200 font-bold transition-all text-[11px] shadow-2xs inline-flex items-center">
+                            <i class="bi bi-people-fill text-emerald-600 mr-1"></i> PS / Guru (Pak Dedi)
                         </button>
                     </div>
                 </div>

@@ -28,25 +28,39 @@ class AuthController extends Controller
      */
     public function login(Request $request)
     {
+        // Input sudah disanitasi oleh OWASPLoginMiddleware sebelum masuk ke sini.
+        // Validasi lanjut: format email & password wajib ada.
         $credentials = $request->validate([
-            'email' => ['required', 'string', 'email:rfc,dns,filter'],
-            'password' => ['required', 'string'],
+            'email'    => ['required', 'string', 'email:rfc,filter', 'max:254'],
+            'password' => ['required', 'string', 'min:6', 'max:1024'],
         ], [
-            'email.required' => 'Email resmi sekolah / NIP wajib diisi.',
-            'email.email' => 'Format email resmi tidak valid.',
+            'email.required'    => 'Email resmi sekolah / NIP wajib diisi.',
+            'email.email'       => 'Format email resmi tidak valid.',
             'password.required' => 'Password keamanan wajib diisi.',
+            'password.min'      => 'Password minimal 6 karakter.',
         ]);
 
-        // OWASP: Trim input & prevent session fixation
+        // OWASP A07: Normalisasi email (middleware sudah lowercase, tapi double-check)
         $credentials['email'] = strtolower(trim($credentials['email']));
 
-        if (Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password']], $request->boolean('remember'))) {
-            $request->session()->regenerate();
-            return redirect()->intended(route('dashboard'))->with('success', 'Selamat datang kembali, ' . Auth::user()->name);
+        // OWASP A07: Session fixation prevention — regenerate session sebelum login
+        $request->session()->regenerate();
+
+        if (Auth::attempt(
+            ['email' => $credentials['email'], 'password' => $credentials['password']],
+            $request->boolean('remember')
+        )) {
+            // OWASP A07: Regenerate session ID setelah login berhasil (ganda, untuk keamanan ekstra)
+            $request->session()->regenerate(true);
+
+            return redirect()
+                ->intended(route('dashboard'))
+                ->with('success', 'Selamat datang kembali, ' . Auth::user()->name . '!');
         }
 
+        // OWASP A02: Pesan error generik — tidak bocorkan apakah email ada atau tidak
         return back()->withErrors([
-            'email' => 'Email resmi atau password keamanan yang Anda masukkan tidak sesuai.',
+            'email' => 'Email atau password yang Anda masukkan tidak sesuai.',
         ])->onlyInput('email');
     }
 

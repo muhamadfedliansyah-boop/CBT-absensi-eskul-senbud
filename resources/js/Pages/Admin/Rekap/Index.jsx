@@ -49,7 +49,7 @@ export default function RekapIndex({
                         <div className="text-xs font-semibold text-slate-500 mt-1">Total Kehadiran Hadir</div>
                     </div>
                     <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
-                        <div className="text-2xl font-black text-sky-700">{rate}%</div>
+                        <div className="text-2xl font-black text-[#0077b6]">{rate}%</div>
                         <div className="text-xs font-semibold text-slate-500 mt-1">Rata-rata Tingkat Kehadiran</div>
                     </div>
                 </div>

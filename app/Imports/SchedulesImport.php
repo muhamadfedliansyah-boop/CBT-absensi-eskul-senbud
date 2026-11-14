@@ -1,10 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Imports;
 
 use App\Models\Eskul;
 use App\Models\Schedule;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\SkipsOnError;
@@ -16,8 +19,9 @@ class SchedulesImport implements ToModel, WithHeadingRow, SkipsOnError
 {
     use Importable, SkipsErrors;
 
-    private $importedCount = 0;
-    private $skippedCount = 0;
+    private int $importedCount = 0;
+    private int $skippedCount = 0;
+
 
     /**
      * Expected Excel columns:
@@ -28,7 +32,7 @@ class SchedulesImport implements ToModel, WithHeadingRow, SkipsOnError
      * - ruangan / lokasi / location
      * - materi / topik / material_text
      */
-    public function model(array $row)
+    public function model(array $row): Model|array|null
     {
         $eskulRef = trim($row['nama_ekstrakurikuler_senbud'] ?? $row['nama_eskul'] ?? $row['eskul'] ?? $row['nama_kegiatan'] ?? $row['nama'] ?? '');
         $rawDate = $row['tanggal_kegiatan_yyyymmdd'] ?? $row['tanggal_kegiatan'] ?? $row['tanggal'] ?? $row['activity_date'] ?? $row['date'] ?? null;

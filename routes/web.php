@@ -31,12 +31,11 @@ Route::get('/api/eskul/{id}', [PublicPortalController::class, 'getEskulDetail'])
 // ==========================================
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.post');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware(['throttle:10,1', 'owasp.login'])
+        ->name('login.post');
 
-    Route::get('/register', [AuthController::class, 'showRegisterForm'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])
-        ->middleware(['throttle:5,1', 'only.instruktur.register'])
-        ->name('register.post');
+    // Register route disabled: account creation is handled exclusively by Admin panel
 });
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
@@ -65,13 +64,20 @@ Route::middleware('auth')->group(function () {
         Route::put('/students/{student}', [AdminController::class, 'studentUpdate'])->name('students.update');
         Route::delete('/students/{student}', [AdminController::class, 'studentDestroy'])->name('students.destroy');
 
-        // Master Data Rayon
+        // Master Data Rayon & Pembimbing Siswa (PS)
         Route::get('/rayons', [AdminController::class, 'rayonIndex'])->name('rayons.index');
         Route::post('/rayons', [AdminController::class, 'rayonStore'])->name('rayons.store');
+        Route::post('/rayons/create-ps', [AdminController::class, 'createPsUser'])->name('rayons.create-ps');
         Route::put('/rayons/{rayon}', [AdminController::class, 'rayonUpdate'])->name('rayons.update');
         Route::delete('/rayons/{rayon}', [AdminController::class, 'rayonDestroy'])->name('rayons.destroy');
 
-        // Master Data Pengguna & Instruktur
+        // Master Data Instruktur (Khusus Data Instruktur)
+        Route::get('/instructors', [AdminController::class, 'instructorIndex'])->name('instructors.index');
+        Route::post('/instructors', [AdminController::class, 'instructorStore'])->name('instructors.store');
+        Route::put('/instructors/{user}', [AdminController::class, 'instructorUpdate'])->name('instructors.update');
+        Route::delete('/instructors/{user}', [AdminController::class, 'instructorDestroy'])->name('instructors.destroy');
+
+        // Master Data Pengguna / Staf
         Route::get('/users', [AdminController::class, 'userIndex'])->name('users.index');
         Route::post('/users', [AdminController::class, 'userStore'])->name('users.store');
         Route::put('/users/{user}', [AdminController::class, 'userUpdate'])->name('users.update');

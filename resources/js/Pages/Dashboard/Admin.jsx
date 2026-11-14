@@ -3,310 +3,497 @@ import { Head, Link } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function AdminDashboard({
-    totalStudents = 1285,
-    totalEskuls = 74,
-    totalSchedules = 18,
-    totalUsers = 36,
+    totalStudents = 0,
+    totalEskuls = 0,
+    totalSchedules = 0,
+    totalUsers = 0,
     recentAttendances = [],
-    totalGroups = 74,
+    totalGroups = 0,
     incompleteData = 0,
     clashWarnings = 0,
     unrecordedSessions = 0,
-    averageAttendanceRate = 88.6,
-    completionRate = 92,
-    totalPhotos = 142,
+    averageAttendanceRate = 0,
+    completionRate = 0,
+    totalPhotos = 0,
+    eskuls = [],
+    schedulesList = [],
+    recordedSessions = 0,
 }) {
-    const [startDate, setStartDate] = useState('2026-09-01');
-    const [endDate, setEndDate] = useState('2026-09-26');
-    const [selectedActivity, setSelectedActivity] = useState('all');
+    const today = new Date();
+    const todayStr = today.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    const [selectedRow, setSelectedRow] = useState(0);
+    const [hoveredCard, setHoveredCard] = useState(null); // null | 'eskul' | 'siswa' | 'jadwal' | 'rekap'
 
     return (
         <AuthenticatedLayout>
-            <Head title="Dashboard Aneka Absen - Administrator" />
+            <Head title="Dashboard Utama - Administrator SIBAS" />
 
-            <div className="space-y-6">
+            <div className="space-y-8 max-w-7xl">
                 
-                {/* 1. TOP STATUS BAR */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
-                        Dashboard Aneka Absen
-                    </h1>
-                    <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-50 border border-sky-200/80 text-sky-800 text-xs font-bold self-start sm:self-auto shadow-2xs">
-                        <span className="w-2 h-2 rounded-full bg-sky-600 animate-pulse"></span>
-                        <span>Sistem Online • Semester Ganjil 2026/2027</span>
+                {/* ============================================================== */}
+                {/* 1. TOP HEADER: "Dashboard Utama" + BLUE FOLDER ICON            */}
+                {/* ============================================================== */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3">
+                        <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-800">
+                            Dashboard Utama
+                        </h1>
+                        <div className="w-9 h-9 rounded-xl bg-[#0077b6] text-white flex items-center justify-center text-lg shadow-sm">
+                            <i className="bi bi-folder-fill"></i>
+                        </div>
+                    </div>
+
+                    {/* Right Action Icons: Grid & Status */}
+                    <div className="flex items-center gap-2.5">
+                        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-50 border border-slate-200/80 text-slate-600 text-xs font-bold shadow-2xs">
+                            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span>Tahun Ajaran 2026/2027 • Semester Ganjil</span>
+                        </div>
+
+                        <div className="flex items-center gap-1 bg-[#eef2f6] p-1 rounded-xl">
+                            <button
+                                title="Tampilan Grid"
+                                className="w-8 h-8 rounded-lg bg-white text-[#0077b6] flex items-center justify-center text-sm shadow-2xs font-bold"
+                            >
+                                <i className="bi bi-grid-fill"></i>
+                            </button>
+                            <button
+                                title="Informasi Sistem"
+                                className="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-800 flex items-center justify-center text-sm transition-colors"
+                            >
+                                <i className="bi bi-info-circle"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
-                {/* 2. HERO BANNER */}
-                <div className="bg-gradient-to-r from-[#0077b6] via-[#005f9e] to-[#004e7c] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-sky-950/10 relative overflow-hidden flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                    {/* Background Subtle Shapes */}
-                    <div className="absolute top-0 right-0 w-96 h-96 bg-white/5 rounded-full blur-3xl pointer-events-none"></div>
-
-                    <div className="space-y-3 relative z-10 max-w-2xl">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 rounded-lg text-xs font-bold text-sky-100 backdrop-blur-md">
-                            <i className="bi bi-grid-1x2"></i>
-                            <span>Dashboard Administrator / Kesiswaan</span>
-                        </div>
-                        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-                            Selamat datang, Administrator Aneka Absen
+                {/* ============================================================== */}
+                {/* 2. SECTION: QUICK ACCESS (DATA ASLI SIBAS BERBENTUK TAB FOLDER)*/}
+                {/* ============================================================== */}
+                <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-xs sm:text-sm font-extrabold text-slate-800 uppercase tracking-wider">
+                            QUICK ACSES
                         </h2>
-                        <p className="text-xs sm:text-sm text-sky-100/90 leading-relaxed font-medium">
-                            Pantau kegiatan, kehadiran, dan tindak lanjut siswa dalam satu tampilan terpusat.
-                        </p>
-
-                        {/* Action Buttons */}
-                        <div className="flex flex-wrap gap-3 pt-2">
-                            <Link
-                                href="/admin/eskul"
-                                className="inline-flex items-center gap-2 px-4 py-2.5 bg-white text-[#005b96] hover:bg-sky-50 rounded-xl text-xs font-bold transition-all shadow-md active:scale-95"
-                            >
-                                <i className="bi bi-pencil-square"></i>
-                                <span>Input Absensi Eskul (Mode Admin)</span>
-                            </Link>
-
-                            <Link
-                                href="/admin/students"
-                                className="inline-flex items-center gap-2 px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-md rounded-xl text-xs font-bold transition-all active:scale-95"
-                            >
-                                <i className="bi bi-person-check-fill"></i>
-                                <span>Absenkan Siswa</span>
-                            </Link>
-                        </div>
+                        <span className="text-[11px] font-semibold text-slate-400">
+                            4 Modul Terpusat
+                        </span>
                     </div>
 
-                    {/* Today Date Widget Card */}
-                    <div className="bg-white/10 border border-white/20 backdrop-blur-md rounded-2xl p-4 sm:p-5 text-white shrink-0 relative z-10 flex items-center gap-3.5 shadow-inner">
-                        <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center text-2xl shadow-inner">
-                            <i className="bi bi-calendar-event"></i>
-                        </div>
-                        <div>
-                            <div className="text-[10px] font-black uppercase tracking-wider text-sky-200">HARI INI</div>
-                            <div className="text-sm sm:text-base font-extrabold tracking-tight">
-                                Sabtu, 26 September 2026
-                            </div>
-                        </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                        
+                        {/* ── CARD 1: Ekstrakurikuler & Senbud ── */}
+                        {(() => {
+                            const isBlue = hoveredCard === null ? true : hoveredCard === 'eskul';
+                            return (
+                                <div
+                                    className="relative pt-4"
+                                    onMouseEnter={() => setHoveredCard('eskul')}
+                                    onMouseLeave={() => setHoveredCard(null)}
+                                    style={{ transform: isBlue ? 'scale(1.03)' : 'scale(1)', transition: 'transform 0.3s cubic-bezier(0.4,0,0.2,1)', zIndex: isBlue ? 2 : 1 }}
+                                >
+                                    <div
+                                        className="absolute top-0 left-0 w-32 h-6 rounded-t-2xl z-0 transition-all duration-300"
+                                        style={{ backgroundColor: isBlue ? '#0077b6' : '#edf1f7' }}
+                                    />
+                                    <Link
+                                        href="/admin/eskul"
+                                        className="relative z-10 block rounded-2xl rounded-tl-none p-5 shadow-sm h-38 flex flex-col justify-between transition-all duration-300"
+                                        style={{
+                                            backgroundColor: isBlue ? '#0077b6' : '#edf1f7',
+                                            color: isBlue ? 'white' : '#1e293b',
+                                            boxShadow: isBlue ? '0 8px 24px rgba(0,119,182,0.30)' : '0 1px 3px rgba(15,23,42,0.06)',
+                                        }}
+                                    >
+                                        <div className="space-y-2">
+                                            <div className="text-[10px] font-black uppercase tracking-wider transition-colors duration-300" style={{ color: isBlue ? '#bae6fd' : '#64748b' }}>
+                                                SHARED WITH
+                                            </div>
+                                            <div className="flex items-center -space-x-1.5">
+                                                {[0,1,2].map(i => (
+                                                    <div key={i} className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-[10px] transition-all duration-300"
+                                                        style={{ backgroundColor: isBlue ? 'rgba(255,255,255,0.25)' : '#dbeafe', color: isBlue ? 'white' : '#0077b6', borderColor: isBlue ? '#0077b6' : '#edf1f7' }}>
+                                                        <i className="bi bi-person-fill"></i>
+                                                    </div>
+                                                ))}
+                                                <div className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-[9px] font-black transition-all duration-300"
+                                                    style={{ backgroundColor: isBlue ? 'white' : '#0077b6', color: isBlue ? '#0077b6' : 'white', borderColor: isBlue ? '#0077b6' : '#edf1f7' }}>
+                                                    +{totalEskuls > 3 ? totalEskuls - 3 : 1}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div className="text-[10px] font-bold uppercase tracking-wider transition-colors duration-300" style={{ color: isBlue ? '#bae6fd' : '#94a3b8' }}>FOLDER</div>
+                                            <div className="text-xs font-black truncate transition-colors duration-300" style={{ color: isBlue ? 'white' : '#0077b6' }}>Ekstrakurikuler &amp; Senbud</div>
+                                            <div className="text-[11px] font-medium mt-0.5 transition-colors duration-300" style={{ color: isBlue ? '#e0f2fe' : '#64748b' }}>{totalEskuls} Cabang Aktif</div>
+                                        </div>
+                                    </Link>
+                                </div>
+                            );
+                        })()}
+
+                        {/* ── CARD 2: Data Siswa & Rayon ── */}
+                        {(() => {
+                            const isBlue = hoveredCard === 'siswa';
+                            return (
+                                <div
+                                    className="relative pt-4"
+                                    onMouseEnter={() => setHoveredCard('siswa')}
+                                    onMouseLeave={() => setHoveredCard(null)}
+                                    style={{ transform: isBlue ? 'scale(1.03)' : 'scale(1)', transition: 'transform 0.3s cubic-bezier(0.4,0,0.2,1)', zIndex: isBlue ? 2 : 1 }}
+                                >
+                                    <div
+                                        className="absolute top-0 left-0 w-32 h-6 rounded-t-2xl z-0 transition-all duration-300"
+                                        style={{ backgroundColor: isBlue ? '#0077b6' : '#edf1f7' }}
+                                    />
+                                    <Link
+                                        href="/admin/students"
+                                        className="relative z-10 block rounded-2xl rounded-tl-none p-5 h-38 flex flex-col justify-between transition-all duration-300"
+                                        style={{
+                                            backgroundColor: isBlue ? '#0077b6' : '#edf1f7',
+                                            color: isBlue ? 'white' : '#1e293b',
+                                            boxShadow: isBlue ? '0 8px 24px rgba(0,119,182,0.30)' : '0 1px 3px rgba(15,23,42,0.06)',
+                                        }}
+                                    >
+                                        <div className="space-y-2">
+                                            <div className="text-[10px] font-black uppercase tracking-wider transition-colors duration-300" style={{ color: isBlue ? '#bae6fd' : '#64748b' }}>SHARED WITH</div>
+                                            <div className="flex items-center -space-x-1.5">
+                                                {[['PS','sky'],['SW','blue'],['RY','cyan']].map(([lbl, c]) => (
+                                                    <div key={lbl} className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-[9px] font-bold transition-all duration-300"
+                                                        style={{ backgroundColor: isBlue ? 'rgba(255,255,255,0.25)' : (c === 'sky' ? '#e0f2fe' : c === 'blue' ? '#dbeafe' : '#cffafe'), color: isBlue ? 'white' : '#0077b6', borderColor: isBlue ? '#0077b6' : '#edf1f7' }}>
+                                                        {lbl}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div className="text-[10px] font-bold uppercase tracking-wider transition-colors duration-300" style={{ color: isBlue ? '#bae6fd' : '#94a3b8' }}>FOLDER</div>
+                                            <div className="text-xs font-black truncate transition-colors duration-300" style={{ color: isBlue ? 'white' : '#0077b6' }}>Data Siswa &amp; Rayon</div>
+                                            <div className="text-[11px] font-medium mt-0.5 transition-colors duration-300" style={{ color: isBlue ? '#e0f2fe' : '#64748b' }}>{totalStudents} Siswa Terdaftar</div>
+                                        </div>
+                                    </Link>
+                                </div>
+                            );
+                        })()}
+
+                        {/* ── CARD 3: Jadwal & Alokasi Ruangan ── */}
+                        {(() => {
+                            const isBlue = hoveredCard === 'jadwal';
+                            return (
+                                <div
+                                    className="relative pt-4"
+                                    onMouseEnter={() => setHoveredCard('jadwal')}
+                                    onMouseLeave={() => setHoveredCard(null)}
+                                    style={{ transform: isBlue ? 'scale(1.03)' : 'scale(1)', transition: 'transform 0.3s cubic-bezier(0.4,0,0.2,1)', zIndex: isBlue ? 2 : 1 }}
+                                >
+                                    <div
+                                        className="absolute top-0 left-0 w-32 h-6 rounded-t-2xl z-0 transition-all duration-300"
+                                        style={{ backgroundColor: isBlue ? '#0077b6' : '#edf1f7' }}
+                                    />
+                                    <Link
+                                        href="/admin/schedules"
+                                        className="relative z-10 block rounded-2xl rounded-tl-none p-5 h-38 flex flex-col justify-between transition-all duration-300"
+                                        style={{
+                                            backgroundColor: isBlue ? '#0077b6' : '#edf1f7',
+                                            color: isBlue ? 'white' : '#1e293b',
+                                            boxShadow: isBlue ? '0 8px 24px rgba(0,119,182,0.30)' : '0 1px 3px rgba(15,23,42,0.06)',
+                                        }}
+                                    >
+                                        <div className="space-y-2">
+                                            <div className="text-[10px] font-black uppercase tracking-wider transition-colors duration-300" style={{ color: isBlue ? '#bae6fd' : '#64748b' }}>SHARED WITH</div>
+                                            <div className="flex items-center -space-x-1.5">
+                                                {[['JD','sky'],['RG','blue']].map(([lbl, c]) => (
+                                                    <div key={lbl} className="w-6 h-6 rounded-full border-2 flex items-center justify-center text-[9px] font-bold transition-all duration-300"
+                                                        style={{ backgroundColor: isBlue ? 'rgba(255,255,255,0.25)' : '#dbeafe', color: isBlue ? 'white' : '#0077b6', borderColor: isBlue ? '#0077b6' : '#edf1f7' }}>
+                                                        {lbl}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div className="text-[10px] font-bold uppercase tracking-wider transition-colors duration-300" style={{ color: isBlue ? '#bae6fd' : '#94a3b8' }}>FOLDER</div>
+                                            <div className="text-xs font-black truncate transition-colors duration-300" style={{ color: isBlue ? 'white' : '#0077b6' }}>Jadwal &amp; Alokasi Ruangan</div>
+                                            <div className="text-[11px] font-medium mt-0.5 transition-colors duration-300" style={{ color: isBlue ? '#e0f2fe' : '#64748b' }}>{totalSchedules} Sesi Terjadwal</div>
+                                        </div>
+                                    </Link>
+                                </div>
+                            );
+                        })()}
+
+                        {/* ── CARD 4: Rekapitulasi Presensi Mingguan ── */}
+                        {(() => {
+                            const isBlue = hoveredCard === 'rekap';
+                            return (
+                                <div
+                                    className="pt-4"
+                                    onMouseEnter={() => setHoveredCard('rekap')}
+                                    onMouseLeave={() => setHoveredCard(null)}
+                                    style={{ transform: isBlue ? 'scale(1.03)' : 'scale(1)', transition: 'transform 0.3s cubic-bezier(0.4,0,0.2,1)', zIndex: isBlue ? 2 : 1 }}
+                                >
+                                    <Link
+                                        href="/admin/rekapitulasi"
+                                        className="block rounded-2xl p-5 h-38 flex flex-col justify-between transition-all duration-300"
+                                        style={{
+                                            backgroundColor: isBlue ? '#0077b6' : '#edf1f7',
+                                            color: isBlue ? 'white' : '#1e293b',
+                                            boxShadow: isBlue ? '0 8px 24px rgba(0,119,182,0.30)' : '0 1px 3px rgba(15,23,42,0.06)',
+                                        }}
+                                    >
+                                        <div className="flex items-start justify-between">
+                                            <div className="flex items-center gap-2">
+                                                <i className="bi bi-file-earmark-spreadsheet-fill text-base transition-colors duration-300" style={{ color: isBlue ? '#bae6fd' : '#0077b6' }}></i>
+                                                <span className="text-xs font-bold leading-tight transition-colors duration-300" style={{ color: isBlue ? 'white' : '#1e293b' }}>
+                                                    Rekapitulasi Presensi Mingguan
+                                                </span>
+                                            </div>
+                                            <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-all duration-300"
+                                                style={{ backgroundColor: isBlue ? 'rgba(255,255,255,0.2)' : '#d1fae5', color: isBlue ? '#86efac' : '#059669' }}>
+                                                <i className="bi bi-check-lg"></i>
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <div className="text-[10px] font-bold uppercase tracking-wider transition-colors duration-300" style={{ color: isBlue ? '#bae6fd' : '#94a3b8' }}>TERAKHIR DIPERBARUI</div>
+                                            <div className="text-xs font-black truncate transition-colors duration-300" style={{ color: isBlue ? 'white' : '#1e293b' }}>{todayStr}</div>
+                                            <div className="text-[11px] font-semibold mt-0.5 transition-colors duration-300" style={{ color: isBlue ? '#86efac' : '#059669' }}>{recordedSessions} Sesi Diabsen</div>
+                                        </div>
+                                    </Link>
+                                </div>
+                            );
+                        })()}
+
                     </div>
                 </div>
 
-                {/* 3. FILTER RINGKASAN CARD */}
-                <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 shadow-xs space-y-4">
-                    <div className="flex items-center gap-2 text-slate-800">
-                        <div className="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center text-sm font-bold">
-                            <i className="bi bi-funnel-fill"></i>
-                        </div>
-                        <div>
-                            <h3 className="text-sm font-extrabold text-slate-900">Filter Ringkasan</h3>
-                            <p className="text-xs text-slate-500 font-medium">
-                                Sesuaikan periode dan kegiatan untuk memperbarui data dashboard.
-                            </p>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
-                        {/* Tanggal Mulai */}
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-slate-600">Tanggal mulai</label>
-                            <div className="relative flex items-center">
-                                <input
-                                    type="date"
-                                    value={startDate}
-                                    onChange={(e) => setStartDate(e.target.value)}
-                                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-semibold text-slate-800 focus:outline-none focus:border-sky-500 focus:bg-white transition-all cursor-pointer"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Tanggal Selesai */}
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-slate-600">Tanggal selesai</label>
-                            <div className="relative flex items-center">
-                                <input
-                                    type="date"
-                                    value={endDate}
-                                    onChange={(e) => setEndDate(e.target.value)}
-                                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-semibold text-slate-800 focus:outline-none focus:border-sky-500 focus:bg-white transition-all cursor-pointer"
-                                />
-                            </div>
-                        </div>
-
-                        {/* Kegiatan Dropdown */}
-                        <div className="space-y-1.5">
-                            <label className="text-xs font-bold text-slate-600">Kegiatan</label>
-                            <select
-                                value={selectedActivity}
-                                onChange={(e) => setSelectedActivity(e.target.value)}
-                                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-semibold text-slate-800 focus:outline-none focus:border-sky-500 focus:bg-white transition-all cursor-pointer"
-                            >
-                                <option value="all">Semua kegiatan</option>
-                                <option value="robotika">Robotika & Internet of Things</option>
-                                <option value="desain">Desain Grafis & Multimedia</option>
-                                <option value="tari">Tari Tradisional Sunda</option>
-                                <option value="futsal">Futsal Prestasi</option>
-                                <option value="pramuka">Pramuka Penegak</option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-
-                {/* 4. FIVE STATS CARDS IN A ROW */}
+                {/* ============================================================== */}
+                {/* 3. SECTION: 5 METRIK STATISTIK UTAMA SIBAS                     */}
+                {/* ============================================================== */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-                    {/* Card 1: Siswa Aktif */}
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between hover:shadow-md transition-shadow">
+                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
                         <div>
-                            <div className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                                SISWA AKTIF
-                            </div>
-                            <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-                                {totalStudents}
-                            </div>
-                            <div className="text-[11px] font-medium text-slate-400 mt-0.5">
-                                Seluruh sekolah
-                            </div>
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">SISWA AKTIF</div>
+                            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{totalStudents}</div>
+                            <div className="text-[11px] font-medium text-slate-400">Terdaftar di eskul</div>
                         </div>
-                        <div className="w-11 h-11 rounded-xl bg-sky-100/70 text-sky-700 flex items-center justify-center text-xl shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-sky-50 text-[#0077b6] flex items-center justify-center text-lg shrink-0">
                             <i className="bi bi-people-fill"></i>
                         </div>
                     </div>
 
-                    {/* Card 2: Kelompok Aktif */}
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between hover:shadow-md transition-shadow">
+                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
                         <div>
-                            <div className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                                KELOMPOK AKTIF
-                            </div>
-                            <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-                                {totalGroups}
-                            </div>
-                            <div className="text-[11px] font-medium text-slate-400 mt-0.5">
-                                Kelompok kegiatan
-                            </div>
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">TOTAL ESKUL</div>
+                            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{totalEskuls}</div>
+                            <div className="text-[11px] font-medium text-slate-400">Cabang kegiatan</div>
                         </div>
-                        <div className="w-11 h-11 rounded-xl bg-sky-100/70 text-sky-700 flex items-center justify-center text-xl shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-sky-50 text-[#0077b6] flex items-center justify-center text-lg shrink-0">
+                            <i className="bi bi-palette-fill"></i>
+                        </div>
+                    </div>
+
+                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
+                        <div>
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">SESI TERJADWAL</div>
+                            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{totalSchedules}</div>
+                            <div className="text-[11px] font-medium text-slate-400">Pertemuan semester</div>
+                        </div>
+                        <div className="w-10 h-10 rounded-xl bg-sky-50 text-[#0077b6] flex items-center justify-center text-lg shrink-0">
                             <i className="bi bi-calendar3"></i>
                         </div>
                     </div>
 
-                    {/* Card 3: Data Belum Lengkap */}
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between hover:shadow-md transition-shadow">
+                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between">
                         <div>
-                            <div className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                                DATA BELUM LENGKAP
-                            </div>
-                            <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-                                {incompleteData}
-                            </div>
-                            <div className="text-[11px] font-medium text-slate-400 mt-0.5">
-                                Siswa tanpa rombel/rayon
-                            </div>
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">BENTROK JADWAL</div>
+                            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{clashWarnings}</div>
+                            <div className="text-[11px] font-medium text-slate-400">Jadwal ganda</div>
                         </div>
-                        <div className="w-11 h-11 rounded-xl bg-sky-100/70 text-sky-700 flex items-center justify-center text-xl shrink-0">
-                            <i className="bi bi-file-earmark-text"></i>
+                        <div className="w-10 h-10 rounded-xl bg-sky-50 text-[#0077b6] flex items-center justify-center text-lg shrink-0">
+                            <i className="bi bi-exclamation-triangle-fill"></i>
                         </div>
                     </div>
 
-                    {/* Card 4: Peringatan Bentrok */}
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between hover:shadow-md transition-shadow">
+                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-2xs flex items-center justify-between col-span-2 sm:col-span-1">
                         <div>
-                            <div className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                                PERINGATAN BENTROK
-                            </div>
-                            <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-                                {clashWarnings}
-                            </div>
-                            <div className="text-[11px] font-medium text-slate-400 mt-0.5">
-                                Jadwal perlu diperiksa
-                            </div>
+                            <div className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">BELUM DIABSEN</div>
+                            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-0.5">{unrecordedSessions}</div>
+                            <div className="text-[11px] font-medium text-slate-400">Sesi menanti</div>
                         </div>
-                        <div className="w-11 h-11 rounded-xl bg-sky-100/70 text-sky-700 flex items-center justify-center text-xl shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-sky-50 text-[#0077b6] flex items-center justify-center text-lg shrink-0">
                             <i className="bi bi-clock-history"></i>
                         </div>
                     </div>
-
-                    {/* Card 5: Belum Diabsen */}
-                    <div className="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs flex items-center justify-between hover:shadow-md transition-shadow">
-                        <div>
-                            <div className="text-[10px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-400">
-                                BELUM DIABSEN
-                            </div>
-                            <div className="text-2xl sm:text-3xl font-black text-slate-900 mt-1">
-                                {unrecordedSessions}
-                            </div>
-                            <div className="text-[11px] font-medium text-slate-400 mt-0.5">
-                                Pertemuan belum selesai
-                            </div>
-                        </div>
-                        <div className="w-11 h-11 rounded-xl bg-sky-100/70 text-sky-700 flex items-center justify-center text-xl shrink-0">
-                            <i className="bi bi-bar-chart-fill"></i>
-                        </div>
-                    </div>
                 </div>
 
-                {/* 5. TUGAS DAN JADWAL HARI INI */}
-                <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-6">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                        <div className="flex items-center gap-2">
-                            <i className="bi bi-clock-fill text-slate-400"></i>
-                            <h3 className="text-sm font-extrabold text-slate-900">Tugas dan Jadwal Hari Ini</h3>
-                        </div>
-                        <span className="text-[11px] font-bold text-slate-400">
-                            Sinkronisasi Real-Time
+                {/* ============================================================== */}
+                {/* 4. SECTION: ALL FILES / AKTIVITAS PRESENSI TERBARU (DATA RIIL) */}
+                {/* ============================================================== */}
+                <div className="space-y-4 pt-2">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-xs sm:text-sm font-extrabold text-slate-800 uppercase tracking-wider">
+                            ALL FILES • PERTEMUAN &amp; PRESENSI TERBARU
+                        </h2>
+                        <span className="text-[11px] font-semibold text-slate-400">
+                            Data Terkini
                         </span>
                     </div>
 
-                    <div className="py-12 flex flex-col items-center justify-center text-center space-y-2">
-                        <div className="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-2xl text-slate-400 mb-2">
-                            <i className="bi bi-calendar2-check"></i>
-                        </div>
-                        <h4 className="text-sm font-bold text-slate-800">Tidak ada tugas hari ini.</h4>
-                        <p className="text-xs text-slate-400 max-w-md">
-                            Semua absensi sesi eskul dan pramuka telah rampung atau belum dijadwalkan pada hari ini.
-                        </p>
+                    <div className="overflow-x-auto">
+                        <table className="w-full text-left">
+                            <thead>
+                                <tr className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 border-b border-slate-100">
+                                    <th className="pb-3 px-4 font-extrabold">NAME / KEGIATAN</th>
+                                    <th className="pb-3 px-4 font-extrabold">OWNERS / INSTRUKTUR</th>
+                                    <th className="pb-3 px-4 font-extrabold">LAST MODIFIED</th>
+                                    <th className="pb-3 px-4 font-extrabold">STATUS PRESENSI</th>
+                                    <th className="pb-3 px-4 text-center font-extrabold">LINK</th>
+                                    <th className="pb-3 px-4 text-right font-extrabold">AKSI</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100/60 text-xs font-medium text-slate-700">
+                                {schedulesList.length === 0 ? (
+                                    <tr>
+                                        <td colSpan="6" className="py-8 text-center text-slate-400">
+                                            Belum ada sesi pertemuan yang terdaftar.
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    schedulesList.map((sch, idx) => {
+                                        const hasAttendances = sch.attendances && sch.attendances.length > 0;
+                                        const isSenbud = sch.eskul?.type === 'SENBUD';
+                                        const isPramuka = sch.eskul?.type === 'PRAMUKA';
+                                        
+                                        // Format file icon color (Consistent Blue Theme)
+                                        const iconBg = isSenbud
+                                            ? 'bg-[#1a73e8]'
+                                            : isPramuka
+                                            ? 'bg-[#0077b6]'
+                                            : hasAttendances
+                                            ? 'bg-[#0284c7]'
+                                            : 'bg-[#0369a1]';
+
+                                        const fileIcon = isSenbud
+                                            ? 'bi-palette-fill'
+                                            : isPramuka
+                                            ? 'bi-compass-fill'
+                                            : hasAttendances
+                                            ? 'bi-file-earmark-check-fill'
+                                            : 'bi-file-earmark-text-fill';
+
+                                        return (
+                                            <tr
+                                                key={sch.id}
+                                                onClick={() => setSelectedRow(idx)}
+                                                className={`cursor-pointer transition-colors ${
+                                                    selectedRow === idx ? 'bg-[#e8f0fe]' : 'hover:bg-slate-50'
+                                                }`}
+                                            >
+                                                {/* 1. Name */}
+                                                <td className="py-3 px-4">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`w-7 h-7 rounded-lg ${iconBg} text-white flex items-center justify-center text-xs shadow-2xs`}>
+                                                            <i className={`bi ${fileIcon}`}></i>
+                                                        </div>
+                                                        <div>
+                                                            <span className="font-bold text-slate-800 block">
+                                                                {sch.eskul?.name || 'Kegiatan Eskul'}
+                                                            </span>
+                                                            <span className="text-[10px] text-slate-400 block">
+                                                                {sch.location || 'Lokasi Sekolah'}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                </td>
+
+                                                {/* 2. Owners */}
+                                                <td className="py-3 px-4">
+                                                    <div className="flex items-center gap-2">
+                                                        <div className="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-[10px] font-bold">
+                                                            {sch.eskul?.instruktur?.name ? sch.eskul.instruktur.name[0] : 'I'}
+                                                        </div>
+                                                        <span className="text-slate-700 truncate max-w-[130px]">
+                                                            {sch.eskul?.instruktur?.name || 'Instruktur Utama'}
+                                                        </span>
+                                                    </div>
+                                                </td>
+
+                                                {/* 3. Last Modified / Date */}
+                                                <td className="py-3 px-4 text-slate-500 whitespace-nowrap">
+                                                    {sch.activity_date}
+                                                </td>
+
+                                                {/* 4. Status Presensi */}
+                                                <td className="py-3 px-4">
+                                                    <span
+                                                        className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                                            hasAttendances
+                                                                ? 'bg-sky-50 text-[#0077b6] border border-sky-200'
+                                                                : 'bg-slate-100 text-slate-500 border border-slate-200'
+                                                        }`}
+                                                    >
+                                                        <span
+                                                            className={`w-1.5 h-1.5 rounded-full ${
+                                                                hasAttendances ? 'bg-[#0077b6]' : 'bg-slate-400'
+                                                            }`}
+                                                        ></span>
+                                                        <span>
+                                                            {hasAttendances
+                                                                ? `${sch.attendances.length} Siswa Hadir`
+                                                                : 'Belum Diabsen'}
+                                                        </span>
+                                                    </span>
+                                                </td>
+
+                                                {/* 5. Link Icon */}
+                                                <td className="py-3 px-4 text-center">
+                                                    <Link
+                                                        href={`/instruktur/presensi/${sch.id}`}
+                                                        title="Buka Lembar Presensi"
+                                                        className="text-slate-400 hover:text-[#0077b6] transition-colors"
+                                                    >
+                                                        <i className="bi bi-link-45deg text-lg"></i>
+                                                    </Link>
+                                                </td>
+
+                                                {/* 6. Action Button */}
+                                                <td className="py-3 px-4 text-right">
+                                                    <Link
+                                                        href={`/instruktur/presensi/${sch.id}`}
+                                                        className="px-3 py-1 rounded-lg bg-white border border-slate-200 hover:bg-[#0077b6] hover:text-white text-slate-700 text-[11px] font-bold transition-all shadow-2xs inline-flex items-center gap-1"
+                                                    >
+                                                        <span>Input</span>
+                                                        <i className="bi bi-chevron-right text-[9px]"></i>
+                                                    </Link>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
                     </div>
                 </div>
 
-                {/* 6. PERTEMUAN DALAM PERIODE */}
-                <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs space-y-6">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-                        <div className="flex items-center gap-2">
-                            <i className="bi bi-journal-text text-slate-400"></i>
-                            <h3 className="text-sm font-extrabold text-slate-900">Pertemuan dalam Periode</h3>
-                        </div>
-                        <span className="text-[11px] font-bold text-slate-400">
-                            Rentang 01/09/2026 – 26/09/2026
-                        </span>
-                    </div>
-
-                    <div className="py-12 flex flex-col items-center justify-center text-center space-y-2">
-                        <div className="w-14 h-14 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center text-2xl text-slate-400 mb-2">
-                            <i className="bi bi-camera-video-off"></i>
-                        </div>
-                        <h4 className="text-sm font-bold text-slate-800">Belum ada pertemuan.</h4>
-                        <p className="text-xs text-slate-400 max-w-md">
-                            Pilih rentang tanggal lain atau pilih kegiatan spesifik pada filter di atas untuk melihat log pertemuan.
-                        </p>
-                    </div>
-                </div>
-
-                {/* 7. THREE BOTTOM ANALYTICS CARDS */}
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+                {/* ============================================================== */}
+                {/* 5. SECTION: RINGKASAN PERSENTASE KEHADIRAN & KETUNTASAN        */}
+                {/* ============================================================== */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-5 pt-2">
                     
-                    {/* Bottom Card 1: Ringkasan Kehadiran Rata-rata */}
+                    {/* Ringkasan Kehadiran Rata-rata */}
                     <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
                         <div className="space-y-1.5">
-                            <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                RINGKASAN KEHADIRAN
+                            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                                RATA-RATA KEHADIRAN
                             </div>
-                            <div className="text-xs text-slate-400 font-semibold">RATA-RATA</div>
                             <div className="text-3xl font-black text-slate-900">
                                 {averageAttendanceRate}%
                             </div>
                             <div className="text-xs font-bold text-emerald-600 flex items-center gap-1">
-                                <i className="bi bi-graph-up-arrow"></i>
-                                <span>+2.4% dibanding pekan lalu</span>
+                                <i className="bi bi-arrow-up-right"></i>
+                                <span>Pencapaian Siswa Global</span>
                             </div>
                         </div>
 
-                        {/* Circular Indicator */}
+                        {/* Circular Meter */}
                         <div className="relative w-20 h-20 flex items-center justify-center">
                             <svg className="w-full h-full transform -rotate-90" viewBox="0 0 36 36">
                                 <path
@@ -318,7 +505,7 @@ export default function AdminDashboard({
                                 />
                                 <path
                                     className="text-[#0077b6]"
-                                    strokeDasharray="88, 100"
+                                    strokeDasharray={`${Math.min(averageAttendanceRate, 100)}, 100`}
                                     strokeWidth="3.5"
                                     strokeLinecap="round"
                                     stroke="currentColor"
@@ -326,65 +513,58 @@ export default function AdminDashboard({
                                     d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                                 />
                             </svg>
-                            <span className="absolute text-xs font-black text-slate-800">88%</span>
+                            <span className="absolute text-xs font-black text-slate-800">{averageAttendanceRate}%</span>
                         </div>
                     </div>
 
-                    {/* Bottom Card 2: Tingkat Ketuntasan Presensi */}
+                    {/* Ketuntasan Presensi */}
                     <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4">
                         <div className="flex items-start justify-between">
                             <div>
-                                <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                    TINGKAT KETUNTASAN PRESENSI
+                                <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                                    KETUNTASAN PRESENSI
                                 </div>
-                                <div className="text-3xl font-black text-slate-900 mt-2">
+                                <div className="text-3xl font-black text-slate-900 mt-1">
                                     {completionRate}%
                                 </div>
                             </div>
-                            <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
-                                <i className="bi bi-shield-check"></i>
+                            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                                <i className="bi bi-check-all"></i>
                             </div>
                         </div>
 
                         <div className="space-y-1.5">
-                            <div className="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                            <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
                                 <div className="bg-emerald-600 h-full rounded-full" style={{ width: `${completionRate}%` }}></div>
                             </div>
                             <div className="flex items-center justify-between text-[11px] font-bold text-slate-500">
-                                <span>68 dari 74 kelompok tuntas</span>
-                                <span className="text-slate-400">Target: 95%</span>
+                                <span>{recordedSessions} dari {totalSchedules} jadwal diabsen</span>
+                                <span className="text-slate-400">Target 95%</span>
                             </div>
                         </div>
                     </div>
 
-                    {/* Bottom Card 3: Foto Dokumentasi Kegiatan */}
+                    {/* Foto Dokumentasi */}
                     <div className="bg-white p-6 rounded-3xl border border-slate-200/80 shadow-xs flex flex-col justify-between space-y-4">
-                        <div>
-                            <div className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-                                FOTO DOKUMENTASI KEGIATAN
+                        <div className="flex items-start justify-between">
+                            <div>
+                                <div className="text-xs font-bold text-slate-400 uppercase tracking-wider">
+                                    DOKUMENTASI FOTO
+                                </div>
+                                <div className="text-3xl font-black text-slate-900 mt-1">
+                                    {totalPhotos} Foto
+                                </div>
                             </div>
-                            <div className="text-3xl font-black text-slate-900 mt-2">
-                                {totalPhotos}
+                            <div className="w-9 h-9 rounded-xl bg-sky-50 text-[#0077b6] flex items-center justify-center text-lg">
+                                <i className="bi bi-camera-fill"></i>
                             </div>
                         </div>
 
-                        <div className="flex items-center justify-between">
-                            <span className="text-[11px] font-medium text-slate-500">
-                                Terverifikasi oleh Pembimbing Siswa
-                            </span>
-                            
-                            {/* Avatar Pile */}
-                            <div className="flex -space-x-2">
-                                <div className="w-8 h-8 rounded-full bg-sky-500 border-2 border-white flex items-center justify-center text-white text-xs font-bold">
-                                    <i className="bi bi-camera-fill text-[10px]"></i>
-                                </div>
-                                <div className="w-8 h-8 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center text-white text-xs font-bold">
-                                    <i className="bi bi-image text-[10px]"></i>
-                                </div>
-                                <div className="w-8 h-8 rounded-full bg-amber-500 border-2 border-white flex items-center justify-center text-white text-[10px] font-black">
-                                    +139
-                                </div>
-                            </div>
+                        <div className="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                            <span>Kegiatan terverifikasi pembina</span>
+                            <Link href="/admin/galeri" className="text-[#0077b6] font-bold hover:underline">
+                                Buka Galeri →
+                            </Link>
                         </div>
                     </div>
 

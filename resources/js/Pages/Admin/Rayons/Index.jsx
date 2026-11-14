@@ -4,6 +4,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
 export default function RayonsIndex({ rayons = [], psUsers = [] }) {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+    const [isCreatePsModalOpen, setIsCreatePsModalOpen] = useState(false);
     const [editingRayon, setEditingRayon] = useState(null);
 
     const createForm = useForm({
@@ -11,10 +12,26 @@ export default function RayonsIndex({ rayons = [], psUsers = [] }) {
         ps_id: psUsers[0]?.id || '',
     });
 
+    const createPsForm = useForm({
+        name: '',
+        email: '',
+        password: '',
+    });
+
     const editForm = useForm({
         name: '',
         ps_id: '',
     });
+
+    const handleCreatePs = (e) => {
+        e.preventDefault();
+        createPsForm.post('/admin/rayons/create-ps', {
+            onSuccess: () => {
+                setIsCreatePsModalOpen(false);
+                createPsForm.reset();
+            },
+        });
+    };
 
     const handleCreate = (e) => {
         e.preventDefault();
@@ -59,13 +76,22 @@ export default function RayonsIndex({ rayons = [], psUsers = [] }) {
                         <h2 className="text-xl font-black text-slate-900">Master Rayon & Pembimbing Siswa</h2>
                         <p className="text-xs text-slate-500">Kelola kelompok rayon dan penetapan Guru Pembimbing Siswa (PS).</p>
                     </div>
-                    <button
-                        onClick={() => setIsCreateModalOpen(true)}
-                        className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0"
-                    >
-                        <i className="bi bi-geo-alt-fill"></i>
-                        <span>Tambah Rayon</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            onClick={() => setIsCreatePsModalOpen(true)}
+                            className="px-4 py-2.5 bg-white hover:bg-sky-50 text-[#0077b6] border border-sky-200 rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-2xs shrink-0 active:scale-95"
+                        >
+                            <i className="bi bi-person-plus-fill"></i>
+                            <span>Tambah Akun PS Baru</span>
+                        </button>
+                        <button
+                            onClick={() => setIsCreateModalOpen(true)}
+                            className="px-4 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0 active:scale-95"
+                        >
+                            <i className="bi bi-geo-alt-fill"></i>
+                            <span>Tambah Rayon</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs">
@@ -151,7 +177,7 @@ export default function RayonsIndex({ rayons = [], psUsers = [] }) {
                                 <button
                                     type="submit"
                                     disabled={createForm.processing}
-                                    className="flex-1 py-2 bg-sky-600 text-white rounded-xl font-bold shadow-xs"
+                                    className="flex-1 py-2 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl font-bold shadow-xs transition-all"
                                 >
                                     Simpan Rayon
                                 </button>
@@ -202,9 +228,84 @@ export default function RayonsIndex({ rayons = [], psUsers = [] }) {
                                 <button
                                     type="submit"
                                     disabled={editForm.processing}
-                                    className="flex-1 py-2 bg-sky-600 text-white rounded-xl font-bold shadow-xs"
+                                    className="flex-1 py-2 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl font-bold shadow-xs transition-all"
                                 >
                                     Perbarui
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
+            {/* CREATE PS USER MODAL */}
+            {isCreatePsModalOpen && (
+                <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+                        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                            <div>
+                                <h3 className="text-base font-black text-slate-900">Buat Akun PS Baru</h3>
+                                <p className="text-[11px] text-slate-400">Membuat akun Guru Pembimbing Siswa (PS).</p>
+                            </div>
+                            <button
+                                onClick={() => setIsCreatePsModalOpen(false)}
+                                className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center text-xs"
+                            >
+                                <i className="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                        <form onSubmit={handleCreatePs} className="space-y-3.5 text-xs">
+                            <div>
+                                <label className="font-bold text-slate-700">Nama Lengkap Guru PS</label>
+                                <input
+                                    type="text"
+                                    required
+                                    value={createPsForm.data.name}
+                                    onChange={(e) => createPsForm.setData('name', e.target.value)}
+                                    placeholder="Contoh: Ibu Ani Rahmawati, S.Pd."
+                                    className="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                                />
+                                {createPsForm.errors.name && <p className="text-rose-600 mt-1 font-semibold">{createPsForm.errors.name}</p>}
+                            </div>
+                            <div>
+                                <label className="font-bold text-slate-700">Email Akun (Login)</label>
+                                <input
+                                    type="email"
+                                    required
+                                    value={createPsForm.data.email}
+                                    onChange={(e) => createPsForm.setData('email', e.target.value)}
+                                    placeholder="ps.ani@sekolah.sch.id"
+                                    className="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                                />
+                                {createPsForm.errors.email && <p className="text-rose-600 mt-1 font-semibold">{createPsForm.errors.email}</p>}
+                            </div>
+                            <div>
+                                <label className="font-bold text-slate-700">Kata Sandi (Password)</label>
+                                <input
+                                    type="password"
+                                    required
+                                    minLength={6}
+                                    value={createPsForm.data.password}
+                                    onChange={(e) => createPsForm.setData('password', e.target.value)}
+                                    placeholder="Minimal 6 karakter..."
+                                    className="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl"
+                                />
+                                {createPsForm.errors.password && <p className="text-rose-600 mt-1 font-semibold">{createPsForm.errors.password}</p>}
+                            </div>
+                            <div className="flex gap-2 pt-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setIsCreatePsModalOpen(false)}
+                                    className="flex-1 py-2.5 bg-slate-100 rounded-xl font-bold text-slate-600"
+                                >
+                                    Batal
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={createPsForm.processing}
+                                    className="flex-1 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl font-bold shadow-xs transition-all"
+                                >
+                                    {createPsForm.processing ? 'Menyimpan...' : 'Buat Akun PS'}
                                 </button>
                             </div>
                         </form>

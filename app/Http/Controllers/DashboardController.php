@@ -29,6 +29,35 @@ class DashboardController extends Controller
             $hadirCount = Attendance::where('status', 'HADIR')->count();
             $avgRate = $totalPresensi > 0 ? round(($hadirCount / $totalPresensi) * 100, 1) : 0;
 
+            $incompleteData = Student::doesntHave('rayon')->count();
+            $unrecordedSessions = Schedule::doesntHave('attendances')->count();
+            $recordedSessions = Schedule::has('attendances')->count();
+            $completionRate = $totalSchedules > 0 ? round(($recordedSessions / $totalSchedules) * 100, 1) : 0;
+
+            // Detect clash warnings count
+            $multiEskulStudents = Student::has('eskuls', '>=', 2)->with('eskuls.schedules:id,eskul_id,activity_date')->get();
+            $clashStudentIds = [];
+            foreach ($multiEskulStudents as $s) {
+                $dates = [];
+                $hasClash = false;
+                foreach ($s->eskuls as $e) {
+                    foreach ($e->schedules as $sch) {
+                        $d = $sch->activity_date;
+                        if (in_array($d, $dates)) {
+                            $clashStudentIds[] = $s->id;
+                            $hasClash = true;
+                            break;
+                        }
+                        $dates[] = $d;
+                    }
+                    if ($hasClash) break;
+                }
+            }
+            $clashWarnings = count(array_unique($clashStudentIds));
+
+            $eskuls = Eskul::select('id', 'name', 'type')->get();
+            $schedulesList = Schedule::with(['eskul.instruktur', 'attendances'])->orderBy('activity_date', 'desc')->take(10)->get();
+
             return Inertia::render('Dashboard/Admin', [
                 'totalStudents' => $totalStudents,
                 'totalEskuls' => $totalEskuls,
@@ -36,12 +65,15 @@ class DashboardController extends Controller
                 'totalUsers' => $totalUsers,
                 'recentAttendances' => $recentAttendances,
                 'totalGroups' => $totalEskuls,
-                'incompleteData' => 0,
-                'clashWarnings' => 0,
-                'unrecordedSessions' => 0,
+                'incompleteData' => $incompleteData,
+                'clashWarnings' => $clashWarnings,
+                'unrecordedSessions' => $unrecordedSessions,
                 'averageAttendanceRate' => $avgRate,
-                'completionRate' => $totalSchedules > 0 ? 100 : 0,
+                'completionRate' => $completionRate,
                 'totalPhotos' => Schedule::whereNotNull('photo_url')->count(),
+                'eskuls' => $eskuls,
+                'schedulesList' => $schedulesList,
+                'recordedSessions' => $recordedSessions,
             ]);
         }
 
@@ -112,17 +144,40 @@ class DashboardController extends Controller
 
         // 3. Pembimbing Siswa (PS) / Guru / Laboran Overview
         if ($user->isPS()) {
-            $myRayons = Rayon::where('ps_id', $user->id)->with('students')->get();
-            $totalRayonStudents = $myRayons->reduce(function ($carry, $r) {
-                return $carry + ($r->students ? $r->students->count() : 0);
-            }, 0);
+            $myRayons = Rayon::where('ps_id', $user->id)->with(['students.attendances', 'students.rayon'])->get();
+            $students = Student::whereIn('rayon_id', $myRayons->pluck('id'))->get();
+            $studentIds = $students->pluck('id');
+
+            $totalRayonStudents = $students->count();
+            $allAttendances = Attendance::whereIn('student_id', $studentIds)->with(['student.rayon', 'schedule.eskul'])->get();
+            $totalPresensi = $allAttendances->count();
+            $hadirCount = $allAttendances->where('status', 'HADIR')->count();
+            $attendanceRate = $totalPresensi > 0 ? round(($hadirCount / $totalPresensi) * 100, 1) : 0;
+
+            // Zero Alpa Students count (students with NO ALPA attendance)
+            $studentsWithAlpa = $allAttendances->where('status', 'ALPA')->pluck('student_id')->unique();
+            $zeroAlpaCount = $students->whereNotIn('id', $studentsWithAlpa)->count();
+
+            // ALPA cases requiring action
+            $alpaCases = $allAttendances->where('status', 'ALPA')->values();
+            $actionNeededCount = $alpaCases->count();
+
+            // Schedules for eskul that PS's rayon students attend
+            $myEskulIds = DB::table('student_eskuls')->whereIn('student_id', $studentIds)->pluck('eskul_id')->unique();
+            $rayonSchedules = Schedule::whereIn('eskul_id', $myEskulIds)
+                ->with('eskul.instruktur')
+                ->orderBy('activity_date', 'desc')
+                ->take(5)
+                ->get();
 
             return Inertia::render('Dashboard/PS', [
                 'myRayons' => $myRayons,
                 'totalStudents' => $totalRayonStudents,
-                'attendanceRate' => 0,
-                'zeroAlpaCount' => 0,
-                'actionNeededCount' => 0,
+                'attendanceRate' => $attendanceRate,
+                'zeroAlpaCount' => $zeroAlpaCount,
+                'actionNeededCount' => $actionNeededCount,
+                'alpaCases' => $alpaCases->take(10)->values(),
+                'rayonSchedules' => $rayonSchedules,
             ]);
         }
 

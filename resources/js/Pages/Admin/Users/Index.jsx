@@ -81,17 +81,18 @@ export default function UsersIndex({ users = [], roles = [] }) {
                         <p className="text-xs text-slate-500">Kelola akun admin, verifikasi instruktur baru, dan pembimbing siswa.</p>
                     </div>
                     <div className="flex items-center gap-2">
-                        <input type="file" ref={importFileRef} onChange={handleImportExcel} accept=".xlsx,.xls,.csv" className="hidden" />
+                        <input type="file" ref={importFileRef} onChange={handleImportExcel} accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" className="hidden" />
                         <button
                             onClick={() => importFileRef.current?.click()}
                             className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0"
+                            title="Import data pengguna dari file Excel / Spreadsheet (.xlsx, .xls, .csv)"
                         >
                             <i className="bi bi-file-earmark-spreadsheet"></i>
-                            <span>Import Excel</span>
+                            <span>Import Excel / Spreadsheet</span>
                         </button>
                         <button
                             onClick={() => setIsCreateModalOpen(true)}
-                            className="px-4 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0"
+                            className="px-4 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0 active:scale-95"
                         >
                             <i className="bi bi-person-plus-fill"></i>
                             <span>Tambah Pengguna</span>
@@ -215,7 +216,7 @@ export default function UsersIndex({ users = [], roles = [] }) {
                                 <button
                                     type="submit"
                                     disabled={createForm.processing}
-                                    className="flex-1 py-2 bg-sky-600 text-white rounded-xl font-bold shadow-xs"
+                                    className="flex-1 py-2 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl font-bold shadow-xs transition-all"
                                 >
                                     Simpan
                                 </button>
@@ -296,7 +297,7 @@ export default function UsersIndex({ users = [], roles = [] }) {
                                 <button
                                     type="submit"
                                     disabled={editForm.processing}
-                                    className="flex-1 py-2 bg-sky-600 text-white rounded-xl font-bold shadow-xs"
+                                    className="flex-1 py-2 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl font-bold shadow-xs transition-all"
                                 >
                                     Perbarui
                                 </button>

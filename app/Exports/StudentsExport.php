@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Exports;
 
 use App\Models\Student;
@@ -14,15 +16,13 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class StudentsExport implements FromCollection, WithHeadings, WithMapping, WithTitle, ShouldAutoSize, WithStyles
 {
-    private $rayonId;
-
-    public function __construct($rayonId = null)
-    {
-        $this->rayonId = $rayonId;
-    }
+    public function __construct(
+        public readonly ?int $rayonId = null,
+    ) {}
 
     public function collection(): Enumerable
     {
+
         $query = Student::with(['rayon', 'eskuls']);
 
         if ($this->rayonId) {
