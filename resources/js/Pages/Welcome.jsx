@@ -15,6 +15,53 @@ const JURNALKU_STUDENTS = [
     'https://is3.cloudhost.id/disk4pps-wk/jurnalku/photo_profile/student/12611442_1793927426.jpeg', // Siswa 9
 ];
 
+// Konfigurasi animasi looping untuk foto profil & partikel di Hero Ribbon
+const HERO_PRIMARY_AVATARS = [
+    { cls: 'stream-avatar-1', floatCls: 'stream-float-a', size: 'w-14 h-14', iconSize: 'text-2xl', borderLeft: 'border shadow-md', ringRight: 'p-0.5 bg-gradient-to-tr from-sky-400 to-[#1a73e8] shadow-xl' },
+    { cls: 'stream-avatar-2', floatCls: 'stream-float-b', size: 'w-11 h-11', iconSize: 'text-lg',  borderLeft: 'border shadow-md', ringRight: 'p-0.5 bg-gradient-to-tr from-blue-400 to-sky-600 shadow-lg' },
+    { cls: 'stream-avatar-3', floatCls: 'stream-float-a', size: 'w-16 h-16', iconSize: 'text-3xl', borderLeft: 'border-2 shadow-lg', ringRight: 'p-1 bg-gradient-to-tr from-sky-300 via-[#1a73e8] to-blue-700 shadow-2xl' },
+    { cls: 'stream-avatar-4', floatCls: 'stream-float-b', size: 'w-12 h-12', iconSize: 'text-xl',  borderLeft: 'border shadow-md', ringRight: 'p-0.5 bg-gradient-to-tr from-sky-400 to-blue-600 shadow-xl' },
+    { cls: 'stream-avatar-5', floatCls: 'stream-float-a', size: 'w-15 h-15', iconSize: 'text-2xl', borderLeft: 'border shadow-md', ringRight: 'p-0.5 bg-gradient-to-tr from-blue-500 to-sky-400 shadow-xl' },
+    { cls: 'stream-avatar-6', floatCls: 'stream-float-b', size: 'w-10 h-10', iconSize: 'text-base',borderLeft: 'border shadow-sm', ringRight: 'p-0.5 bg-gradient-to-tr from-sky-400 to-blue-700 shadow-md' },
+    { cls: 'stream-avatar-7', floatCls: 'stream-float-a', size: 'w-11 h-11', iconSize: 'text-lg',  borderLeft: 'border shadow-sm', ringRight: 'p-0.5 bg-gradient-to-tr from-blue-600 to-sky-400 shadow-md' },
+    { cls: 'stream-avatar-8', floatCls: 'stream-float-b', size: 'w-13 h-13', iconSize: 'text-xl',  borderLeft: 'border shadow-md', ringRight: 'p-0.5 bg-gradient-to-tr from-sky-300 via-blue-500 to-blue-700 shadow-xl' },
+    { cls: 'stream-avatar-9', floatCls: 'stream-float-a', size: 'w-12 h-12', iconSize: 'text-xl',  borderLeft: 'border shadow-md', ringRight: 'p-0.5 bg-gradient-to-tr from-sky-400 to-blue-600 shadow-xl' },
+];
+
+const HERO_SECONDARY_BUBBLES = [
+    { cls: 'stream-bubble-1', floatCls: 'stream-float-c', size: 'w-9 h-9', iconSize: 'text-sm', shadowLeft: 'shadow-sm', ringRight: 'bg-gradient-to-tr from-sky-400 to-[#1a73e8] shadow-md' },
+    { cls: 'stream-bubble-2', floatCls: 'stream-float-a', size: 'w-8 h-8', iconSize: 'text-xs', shadowLeft: 'shadow-xs', ringRight: 'bg-gradient-to-tr from-blue-400 to-sky-500 shadow-xs' },
+    { cls: 'stream-bubble-3', floatCls: 'stream-float-b', size: 'w-9 h-9', iconSize: 'text-sm', shadowLeft: 'shadow-sm', ringRight: 'bg-gradient-to-tr from-sky-500 to-blue-700 shadow-md' },
+    { cls: 'stream-bubble-4', floatCls: 'stream-float-c', size: 'w-8 h-8', iconSize: 'text-xs', shadowLeft: 'shadow-xs', ringRight: 'bg-gradient-to-tr from-blue-500 to-sky-400 shadow-xs' },
+    { cls: 'stream-bubble-5', floatCls: 'stream-float-a', size: 'w-9 h-9', iconSize: 'text-sm', shadowLeft: 'shadow-sm', ringRight: 'bg-gradient-to-tr from-sky-400 to-blue-600 shadow-md' },
+    { cls: 'stream-bubble-6', floatCls: 'stream-float-b', size: 'w-8 h-8', iconSize: 'text-xs', shadowLeft: 'shadow-xs', ringRight: 'bg-gradient-to-tr from-blue-600 to-sky-500 shadow-xs' },
+    { cls: 'stream-bubble-7', floatCls: 'stream-float-c', size: 'w-9 h-9', iconSize: 'text-sm', shadowLeft: 'shadow-sm', ringRight: 'bg-gradient-to-tr from-sky-300 to-blue-600 shadow-md' },
+    { cls: 'stream-bubble-8', floatCls: 'stream-float-a', size: 'w-8 h-8', iconSize: 'text-xs', shadowLeft: 'shadow-xs', ringRight: 'bg-gradient-to-tr from-sky-500 to-blue-500 shadow-xs' },
+    { cls: 'stream-bubble-9', floatCls: 'stream-float-b', size: 'w-8 h-8', iconSize: 'text-xs', shadowLeft: 'shadow-xs', ringRight: 'bg-gradient-to-tr from-sky-400 to-blue-600 shadow-xs' },
+];
+
+const HERO_FLOATING_DOTS = [
+    { cls: 'stream-dot-1', floatCls: 'stream-float-b', size: 'w-4 h-4',   leftBg: 'bg-white/90 border border-slate-200', rightBg: 'bg-sky-400 shadow-[0_0_12px_#38bdf8] ring-2 ring-sky-300/60' },
+    { cls: 'stream-dot-2', floatCls: 'stream-float-c', size: 'w-3.5 h-3.5', leftBg: 'bg-slate-200/90',                 rightBg: 'bg-cyan-400 shadow-[0_0_10px_#22d3ee] ring-2 ring-cyan-200/50' },
+    { cls: 'stream-dot-3', floatCls: 'stream-float-a', size: 'w-5 h-5',   leftBg: 'bg-white/90 border border-slate-200', rightBg: 'bg-blue-500 shadow-[0_0_14px_#3b82f6] ring-2 ring-blue-300/60' },
+    { cls: 'stream-dot-4', floatCls: 'stream-float-b', size: 'w-3.5 h-3.5', leftBg: 'bg-slate-200/90',                 rightBg: 'bg-sky-400 shadow-[0_0_10px_#38bdf8] ring-2 ring-sky-200/50' },
+    { cls: 'stream-dot-5', floatCls: 'stream-float-c', size: 'w-4.5 h-4.5', leftBg: 'bg-white/90 border border-slate-200', rightBg: 'bg-[#1a73e8] shadow-[0_0_12px_#60a5fa] ring-2 ring-sky-300/60' },
+    { cls: 'stream-dot-6', floatCls: 'stream-float-a', size: 'w-5 h-5',   leftBg: 'bg-white/90 border border-slate-200', rightBg: 'bg-cyan-400 shadow-[0_0_14px_#22d3ee] ring-2 ring-cyan-300/60' },
+    { cls: 'stream-dot-7', floatCls: 'stream-float-b', size: 'w-3.5 h-3.5', leftBg: 'bg-slate-200/90',                 rightBg: 'bg-sky-400 shadow-[0_0_10px_#38bdf8] ring-2 ring-sky-200/50' },
+    { cls: 'stream-dot-8', floatCls: 'stream-float-c', size: 'w-4 h-4',   leftBg: 'bg-white/90 border border-slate-200', rightBg: 'bg-blue-500 shadow-[0_0_12px_#3b82f6] ring-2 ring-blue-300/60' },
+];
+
+const HERO_AMBIENT_PARTICLES = [
+    { cls: 'stream-particle-1', floatCls: 'stream-float-a', size: 'w-2.5 h-2.5', leftBg: 'bg-slate-300/80', rightBg: 'bg-sky-400 shadow-[0_0_8px_#38bdf8]' },
+    { cls: 'stream-particle-2', floatCls: 'stream-float-b', size: 'w-2 h-2',     leftBg: 'bg-slate-300/70', rightBg: 'bg-cyan-300 shadow-[0_0_6px_#67e8f9]' },
+    { cls: 'stream-particle-3', floatCls: 'stream-float-c', size: 'w-2.5 h-2.5', leftBg: 'bg-slate-300/80', rightBg: 'bg-sky-400 shadow-[0_0_8px_#38bdf8]' },
+    { cls: 'stream-particle-4', floatCls: 'stream-float-a', size: 'w-2 h-2',     leftBg: 'bg-slate-300/70', rightBg: 'bg-cyan-300 shadow-[0_0_6px_#67e8f9]' },
+    { cls: 'stream-particle-5', floatCls: 'stream-float-b', size: 'w-2.5 h-2.5', leftBg: 'bg-slate-300/80', rightBg: 'bg-sky-400 shadow-[0_0_8px_#38bdf8]' },
+    { cls: 'stream-particle-6', floatCls: 'stream-float-c', size: 'w-2 h-2',     leftBg: 'bg-slate-300/70', rightBg: 'bg-cyan-300 shadow-[0_0_6px_#67e8f9]' },
+    { cls: 'stream-particle-7', floatCls: 'stream-float-a', size: 'w-2.5 h-2.5', leftBg: 'bg-slate-300/80', rightBg: 'bg-sky-400 shadow-[0_0_8px_#38bdf8]' },
+    { cls: 'stream-particle-8', floatCls: 'stream-float-b', size: 'w-2 h-2',     leftBg: 'bg-slate-300/70', rightBg: 'bg-cyan-300 shadow-[0_0_6px_#67e8f9]' },
+];
+
 export default function Welcome({
     eskulsList = [],
     globalAvg = 0,
@@ -40,6 +87,7 @@ export default function Welcome({
     const [isNisModalOpen, setIsNisModalOpen] = useState(false);
     const [isRoomModalOpen, setIsRoomModalOpen] = useState(false);
     const [selectedEskulDetail, setSelectedEskulDetail] = useState(null);
+    const [openFaqIndex, setOpenFaqIndex] = useState(0);
 
     // NIS Checker State
     const [nisInput, setNisInput] = useState('');
@@ -537,7 +585,7 @@ export default function Welcome({
 
                 {/* Subtitle */}
                 <p className="gsap-subtitle mt-5 text-sm sm:text-base text-slate-500 font-medium max-w-xl mx-auto leading-relaxed">
-                    Platform presensi digital real-time untuk 32+ cabang ekstrakurikuler &amp; seni budaya. Pantau kehadiran, dispensasi rayon, dan rekapitulasi nilai secara transparan.
+                    Platform presensi digital real-time untuk {totalEskuls > 0 ? totalEskuls : eskulsList.length} cabang ekstrakurikuler &amp; seni budaya. Pantau kehadiran, dispensasi rayon, dan rekapitulasi nilai secara transparan.
                 </p>
 
                 {/* Hero CTA Button Pill */}
@@ -553,7 +601,7 @@ export default function Welcome({
                         href="#ekstrakurikuler"
                         className="px-6 py-3.5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs sm:text-sm shadow-xs transition-all"
                     >
-                        Lihat 32+ Eskul Terdaftar
+                        Lihat {totalEskuls > 0 ? totalEskuls : eskulsList.length} Eskul Terdaftar
                     </a>
                 </div>
 
@@ -613,151 +661,37 @@ export default function Welcome({
                             className="absolute inset-0 overflow-hidden pointer-events-none z-10"
                             style={{ clipPath: 'inset(0 50% 0 0)' }}
                         >
-                            {/* ── 9 Primary Avatars ── */}
-                            <div className="stream-avatar-1 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-14 h-14 rounded-full bg-white/90 border border-slate-200/90 shadow-md flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-2xl"></i>
+                            {/* ── 9 Primary Avatars (Looping) ── */}
+                            {HERO_PRIMARY_AVATARS.map((item) => (
+                                <div key={`left-${item.cls}`} className={`${item.cls} absolute -translate-x-1/2 -translate-y-1/2`}>
+                                    <div className={`${item.floatCls} ${item.size} rounded-full bg-white/90 ${item.borderLeft} border-slate-200/90 flex items-center justify-center text-slate-300`}>
+                                        <i className={`bi bi-person-fill ${item.iconSize}`}></i>
+                                    </div>
                                 </div>
-                            </div>
-                            <div className="stream-avatar-2 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-11 h-11 rounded-full bg-white/90 border border-slate-200/90 shadow-md flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-lg"></i>
-                                </div>
-                            </div>
-                            <div className="stream-avatar-3 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-16 h-16 rounded-full bg-white/90 border-2 border-slate-200/90 shadow-lg flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-3xl"></i>
-                                </div>
-                            </div>
-                            <div className="stream-avatar-4 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-12 h-12 rounded-full bg-white/90 border border-slate-200/90 shadow-md flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-xl"></i>
-                                </div>
-                            </div>
-                            <div className="stream-avatar-5 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-15 h-15 rounded-full bg-white/90 border border-slate-200/90 shadow-md flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-2xl"></i>
-                                </div>
-                            </div>
-                            <div className="stream-avatar-6 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-10 h-10 rounded-full bg-white/90 border border-slate-200/90 shadow-sm flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-base"></i>
-                                </div>
-                            </div>
-                            <div className="stream-avatar-7 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-11 h-11 rounded-full bg-white/90 border border-slate-200/90 shadow-sm flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-lg"></i>
-                                </div>
-                            </div>
-                            <div className="stream-avatar-8 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-13 h-13 rounded-full bg-white/90 border border-slate-200/90 shadow-md flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-xl"></i>
-                                </div>
-                            </div>
-                            <div className="stream-avatar-9 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-12 h-12 rounded-full bg-white/90 border border-slate-200/90 shadow-md flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-xl"></i>
-                                </div>
-                            </div>
+                            ))}
 
-                            {/* ── 9 Secondary Micro-Avatars / Bubbles ── */}
-                            <div className="stream-bubble-1 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-9 h-9 rounded-full bg-white/90 border border-slate-200 shadow-sm flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-sm"></i>
+                            {/* ── 9 Secondary Micro-Avatars / Bubbles (Looping) ── */}
+                            {HERO_SECONDARY_BUBBLES.map((item) => (
+                                <div key={`left-${item.cls}`} className={`${item.cls} absolute -translate-x-1/2 -translate-y-1/2`}>
+                                    <div className={`${item.floatCls} ${item.size} rounded-full bg-white/90 border border-slate-200 ${item.shadowLeft} flex items-center justify-center text-slate-300`}>
+                                        <i className={`bi bi-person-fill ${item.iconSize}`}></i>
+                                    </div>
                                 </div>
-                            </div>
-                            <div className="stream-bubble-2 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-8 h-8 rounded-full bg-white/90 border border-slate-200 shadow-xs flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-xs"></i>
-                                </div>
-                            </div>
-                            <div className="stream-bubble-3 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-9 h-9 rounded-full bg-white/90 border border-slate-200 shadow-sm flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-sm"></i>
-                                </div>
-                            </div>
-                            <div className="stream-bubble-4 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-8 h-8 rounded-full bg-white/90 border border-slate-200 shadow-xs flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-xs"></i>
-                                </div>
-                            </div>
-                            <div className="stream-bubble-5 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-9 h-9 rounded-full bg-white/90 border border-slate-200 shadow-sm flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-sm"></i>
-                                </div>
-                            </div>
-                            <div className="stream-bubble-6 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-8 h-8 rounded-full bg-white/90 border border-slate-200 shadow-xs flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-xs"></i>
-                                </div>
-                            </div>
-                            <div className="stream-bubble-7 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-9 h-9 rounded-full bg-white/90 border border-slate-200 shadow-sm flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-sm"></i>
-                                </div>
-                            </div>
-                            <div className="stream-bubble-8 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-8 h-8 rounded-full bg-white/90 border border-slate-200 shadow-xs flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-xs"></i>
-                                </div>
-                            </div>
-                            <div className="stream-bubble-9 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-8 h-8 rounded-full bg-white/90 border border-slate-200 shadow-xs flex items-center justify-center text-slate-300">
-                                    <i className="bi bi-person-fill text-xs"></i>
-                                </div>
-                            </div>
+                            ))}
 
-                            {/* ── 8 Floating Particle Dots (Titik-titik Kosong) ── */}
-                            <div className="stream-dot-1 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-4 h-4 rounded-full bg-white/90 border border-slate-200 shadow-xs"></div>
-                            </div>
-                            <div className="stream-dot-2 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-3.5 h-3.5 rounded-full bg-slate-200/90 shadow-xs"></div>
-                            </div>
-                            <div className="stream-dot-3 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-5 h-5 rounded-full bg-white/90 border border-slate-200 shadow-xs"></div>
-                            </div>
-                            <div className="stream-dot-4 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-3.5 h-3.5 rounded-full bg-slate-200/90 shadow-xs"></div>
-                            </div>
-                            <div className="stream-dot-5 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-4.5 h-4.5 rounded-full bg-white/90 border border-slate-200 shadow-xs"></div>
-                            </div>
-                            <div className="stream-dot-6 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-5 h-5 rounded-full bg-white/90 border border-slate-200 shadow-xs"></div>
-                            </div>
-                            <div className="stream-dot-7 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-3.5 h-3.5 rounded-full bg-slate-200/90 shadow-xs"></div>
-                            </div>
-                            <div className="stream-dot-8 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-4 h-4 rounded-full bg-white/90 border border-slate-200 shadow-xs"></div>
-                            </div>
+                            {/* ── 8 Floating Particle Dots (Looping) ── */}
+                            {HERO_FLOATING_DOTS.map((item) => (
+                                <div key={`left-${item.cls}`} className={`${item.cls} absolute -translate-x-1/2 -translate-y-1/2`}>
+                                    <div className={`${item.floatCls} ${item.size} rounded-full ${item.leftBg} shadow-xs`}></div>
+                                </div>
+                            ))}
 
-                            {/* ── 8 Ambient Micro Particles ── */}
-                            <div className="stream-particle-1 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-2.5 h-2.5 rounded-full bg-slate-300/80"></div>
-                            </div>
-                            <div className="stream-particle-2 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-2 h-2 rounded-full bg-slate-300/70"></div>
-                            </div>
-                            <div className="stream-particle-3 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-2.5 h-2.5 rounded-full bg-slate-300/80"></div>
-                            </div>
-                            <div className="stream-particle-4 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-2 h-2 rounded-full bg-slate-300/70"></div>
-                            </div>
-                            <div className="stream-particle-5 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-2.5 h-2.5 rounded-full bg-slate-300/80"></div>
-                            </div>
-                            <div className="stream-particle-6 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-2 h-2 rounded-full bg-slate-300/70"></div>
-                            </div>
-                            <div className="stream-particle-7 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-2.5 h-2.5 rounded-full bg-slate-300/80"></div>
-                            </div>
-                            <div className="stream-particle-8 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-2 h-2 rounded-full bg-slate-300/70"></div>
-                            </div>
+                            {/* ── 8 Ambient Micro Particles (Looping) ── */}
+                            {HERO_AMBIENT_PARTICLES.map((item) => (
+                                <div key={`left-${item.cls}`} className={`${item.cls} absolute -translate-x-1/2 -translate-y-1/2`}>
+                                    <div className={`${item.floatCls} ${item.size} rounded-full ${item.leftBg}`}></div>
+                                </div>
+                            ))}
                         </div>
 
                         {/* ─────────────────────────────────────────────────────────── */}
@@ -767,195 +701,45 @@ export default function Welcome({
                             className="absolute inset-0 overflow-hidden pointer-events-none z-20"
                             style={{ clipPath: 'inset(0 0 0 50%)' }}
                         >
-                            {/* ── 9 Primary Student Photos (Siswa 1 sampai 9 secara berurutan) ── */}
-                            <div className="stream-avatar-1 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a relative w-14 h-14 rounded-full p-0.5 bg-gradient-to-tr from-sky-400 to-[#1a73e8] shadow-xl">
-                                    <img
-                                        src={JURNALKU_STUDENTS[0]}
-                                        alt="Siswa 1"
-                                        className="w-full h-full object-cover rounded-full"
-                                    />
+                            {/* ── 9 Primary Student Photos (Looping dari JURNALKU_STUDENTS) ── */}
+                            {HERO_PRIMARY_AVATARS.map((item, idx) => (
+                                <div key={`right-${item.cls}`} className={`${item.cls} absolute -translate-x-1/2 -translate-y-1/2`}>
+                                    <div className={`${item.floatCls} relative ${item.size} rounded-full ${item.ringRight}`}>
+                                        <img
+                                            src={JURNALKU_STUDENTS[idx % JURNALKU_STUDENTS.length]}
+                                            alt={`Siswa ${idx + 1}`}
+                                            className="w-full h-full object-cover rounded-full"
+                                        />
+                                    </div>
                                 </div>
-                            </div>
+                            ))}
 
-                            <div className="stream-avatar-2 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b relative w-11 h-11 rounded-full p-0.5 bg-gradient-to-tr from-blue-400 to-sky-600 shadow-lg">
-                                    <img
-                                        src={JURNALKU_STUDENTS[1]}
-                                        alt="Siswa 2"
-                                        className="w-full h-full object-cover rounded-full"
-                                    />
+                            {/* ── 9 Secondary Micro-Avatars / Bubbles (Looping dari JURNALKU_STUDENTS) ── */}
+                            {HERO_SECONDARY_BUBBLES.map((item, idx) => (
+                                <div key={`right-${item.cls}`} className={`${item.cls} absolute -translate-x-1/2 -translate-y-1/2`}>
+                                    <div className={`${item.floatCls} relative ${item.size} rounded-full p-0.5 ${item.ringRight}`}>
+                                        <img
+                                            src={JURNALKU_STUDENTS[idx % JURNALKU_STUDENTS.length]}
+                                            alt={`Siswa ${idx + 1}`}
+                                            className="w-full h-full object-cover rounded-full"
+                                        />
+                                    </div>
                                 </div>
-                            </div>
+                            ))}
 
-                            <div className="stream-avatar-3 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a relative w-16 h-16 rounded-full p-1 bg-gradient-to-tr from-sky-300 via-[#1a73e8] to-blue-700 shadow-2xl">
-                                    <img
-                                        src={JURNALKU_STUDENTS[2]}
-                                        alt="Siswa 3"
-                                        className="w-full h-full object-cover rounded-full"
-                                    />
+                            {/* ── 8 Floating Particle Dots (Looping) ── */}
+                            {HERO_FLOATING_DOTS.map((item) => (
+                                <div key={`right-${item.cls}`} className={`${item.cls} absolute -translate-x-1/2 -translate-y-1/2`}>
+                                    <div className={`${item.floatCls} ${item.size} rounded-full ${item.rightBg}`}></div>
                                 </div>
-                            </div>
+                            ))}
 
-                            <div className="stream-avatar-4 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b relative w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-sky-400 to-blue-600 shadow-xl">
-                                    <img
-                                        src={JURNALKU_STUDENTS[3]}
-                                        alt="Siswa 4"
-                                        className="w-full h-full object-cover rounded-full"
-                                    />
+                            {/* ── 8 Ambient Micro Particles (Looping) ── */}
+                            {HERO_AMBIENT_PARTICLES.map((item) => (
+                                <div key={`right-${item.cls}`} className={`${item.cls} absolute -translate-x-1/2 -translate-y-1/2`}>
+                                    <div className={`${item.floatCls} ${item.size} rounded-full ${item.rightBg}`}></div>
                                 </div>
-                            </div>
-
-                            <div className="stream-avatar-5 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a relative w-15 h-15 rounded-full p-0.5 bg-gradient-to-tr from-blue-500 to-sky-400 shadow-xl">
-                                    <img
-                                        src={JURNALKU_STUDENTS[4]}
-                                        alt="Siswa 5"
-                                        className="w-full h-full object-cover rounded-full"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="stream-avatar-6 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b relative w-10 h-10 rounded-full p-0.5 bg-gradient-to-tr from-sky-400 to-blue-700 shadow-md">
-                                    <img
-                                        src={JURNALKU_STUDENTS[5]}
-                                        alt="Siswa 6"
-                                        className="w-full h-full object-cover rounded-full"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="stream-avatar-7 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a relative w-11 h-11 rounded-full p-0.5 bg-gradient-to-tr from-blue-600 to-sky-400 shadow-md">
-                                    <img
-                                        src={JURNALKU_STUDENTS[6]}
-                                        alt="Siswa 7"
-                                        className="w-full h-full object-cover rounded-full"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="stream-avatar-8 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b relative w-13 h-13 rounded-full p-0.5 bg-gradient-to-tr from-sky-300 via-blue-500 to-blue-700 shadow-xl">
-                                    <img
-                                        src={JURNALKU_STUDENTS[7]}
-                                        alt="Siswa 8"
-                                        className="w-full h-full object-cover rounded-full"
-                                    />
-                                </div>
-                            </div>
-
-                            <div className="stream-avatar-9 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a relative w-12 h-12 rounded-full p-0.5 bg-gradient-to-tr from-sky-400 to-blue-600 shadow-xl">
-                                    <img
-                                        src={JURNALKU_STUDENTS[8]}
-                                        alt="Siswa 9"
-                                        className="w-full h-full object-cover rounded-full"
-                                    />
-                                </div>
-                            </div>
-
-                            {/* ── 9 Secondary Micro-Avatars / Bubbles (Kembali berulang dari Siswa 1 sampai 9) ── */}
-                            <div className="stream-bubble-1 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c relative w-9 h-9 rounded-full p-0.5 bg-gradient-to-tr from-sky-400 to-[#1a73e8] shadow-md">
-                                    <img src={JURNALKU_STUDENTS[0]} alt="Siswa 1" className="w-full h-full object-cover rounded-full" />
-                                </div>
-                            </div>
-                            <div className="stream-bubble-2 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a relative w-8 h-8 rounded-full p-0.5 bg-gradient-to-tr from-blue-400 to-sky-500 shadow-xs">
-                                    <img src={JURNALKU_STUDENTS[1]} alt="Siswa 2" className="w-full h-full object-cover rounded-full" />
-                                </div>
-                            </div>
-                            <div className="stream-bubble-3 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b relative w-9 h-9 rounded-full p-0.5 bg-gradient-to-tr from-sky-500 to-blue-700 shadow-md">
-                                    <img src={JURNALKU_STUDENTS[2]} alt="Siswa 3" className="w-full h-full object-cover rounded-full" />
-                                </div>
-                            </div>
-                            <div className="stream-bubble-4 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c relative w-8 h-8 rounded-full p-0.5 bg-gradient-to-tr from-blue-500 to-sky-400 shadow-xs">
-                                    <img src={JURNALKU_STUDENTS[3]} alt="Siswa 4" className="w-full h-full object-cover rounded-full" />
-                                </div>
-                            </div>
-                            <div className="stream-bubble-5 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a relative w-9 h-9 rounded-full p-0.5 bg-gradient-to-tr from-sky-400 to-blue-600 shadow-md">
-                                    <img src={JURNALKU_STUDENTS[4]} alt="Siswa 5" className="w-full h-full object-cover rounded-full" />
-                                </div>
-                            </div>
-                            <div className="stream-bubble-6 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b relative w-8 h-8 rounded-full p-0.5 bg-gradient-to-tr from-blue-600 to-sky-500 shadow-xs">
-                                    <img src={JURNALKU_STUDENTS[5]} alt="Siswa 6" className="w-full h-full object-cover rounded-full" />
-                                </div>
-                            </div>
-                            <div className="stream-bubble-7 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c relative w-9 h-9 rounded-full p-0.5 bg-gradient-to-tr from-sky-300 to-blue-600 shadow-md">
-                                    <img src={JURNALKU_STUDENTS[6]} alt="Siswa 7" className="w-full h-full object-cover rounded-full" />
-                                </div>
-                            </div>
-                            <div className="stream-bubble-8 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a relative w-8 h-8 rounded-full p-0.5 bg-gradient-to-tr from-sky-500 to-blue-500 shadow-xs">
-                                    <img src={JURNALKU_STUDENTS[7]} alt="Siswa 8" className="w-full h-full object-cover rounded-full" />
-                                </div>
-                            </div>
-                            <div className="stream-bubble-9 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b relative w-8 h-8 rounded-full p-0.5 bg-gradient-to-tr from-sky-400 to-blue-600 shadow-xs">
-                                    <img src={JURNALKU_STUDENTS[8]} alt="Siswa 9" className="w-full h-full object-cover rounded-full" />
-                                </div>
-                            </div>
-
-                            {/* ── 8 Floating Particle Dots (Titik-titik Bercahaya Biru) ── */}
-                            <div className="stream-dot-1 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-4 h-4 rounded-full bg-sky-400 shadow-[0_0_12px_#38bdf8] ring-2 ring-sky-300/60"></div>
-                            </div>
-                            <div className="stream-dot-2 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-3.5 h-3.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] ring-2 ring-cyan-200/50"></div>
-                            </div>
-                            <div className="stream-dot-3 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-5 h-5 rounded-full bg-blue-500 shadow-[0_0_14px_#3b82f6] ring-2 ring-blue-300/60"></div>
-                            </div>
-                            <div className="stream-dot-4 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-3.5 h-3.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8] ring-2 ring-sky-200/50"></div>
-                            </div>
-                            <div className="stream-dot-5 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-4.5 h-4.5 rounded-full bg-[#1a73e8] shadow-[0_0_12px_#60a5fa] ring-2 ring-sky-300/60"></div>
-                            </div>
-                            <div className="stream-dot-6 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-5 h-5 rounded-full bg-cyan-400 shadow-[0_0_14px_#22d3ee] ring-2 ring-cyan-300/60"></div>
-                            </div>
-                            <div className="stream-dot-7 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-3.5 h-3.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8] ring-2 ring-sky-200/50"></div>
-                            </div>
-                            <div className="stream-dot-8 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-4 h-4 rounded-full bg-blue-500 shadow-[0_0_12px_#3b82f6] ring-2 ring-blue-300/60"></div>
-                            </div>
-
-                            {/* ── 8 Ambient Micro Particles ── */}
-                            <div className="stream-particle-1 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></div>
-                            </div>
-                            <div className="stream-particle-2 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-2 h-2 rounded-full bg-cyan-300 shadow-[0_0_6px_#67e8f9]"></div>
-                            </div>
-                            <div className="stream-particle-3 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></div>
-                            </div>
-                            <div className="stream-particle-4 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-2 h-2 rounded-full bg-cyan-300 shadow-[0_0_6px_#67e8f9]"></div>
-                            </div>
-                            <div className="stream-particle-5 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></div>
-                            </div>
-                            <div className="stream-particle-6 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-c w-2 h-2 rounded-full bg-cyan-300 shadow-[0_0_6px_#67e8f9]"></div>
-                            </div>
-                            <div className="stream-particle-7 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-a w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></div>
-                            </div>
-                            <div className="stream-particle-8 absolute -translate-x-1/2 -translate-y-1/2">
-                                <div className="stream-float-b w-2 h-2 rounded-full bg-cyan-300 shadow-[0_0_6px_#67e8f9]"></div>
-                            </div>
+                            ))}
                         </div>
 
                     </div>
@@ -1461,7 +1245,7 @@ export default function Welcome({
                                                 {item.instruktur_name || 'Instruktur Utama'}
                                             </td>
                                             <td className="py-3 px-3 whitespace-nowrap">
-                                                {item.day}, {item.time}
+                                                {item.time && item.time !== '-' ? `${item.day}, ${item.time}` : item.day}
                                             </td>
                                             <td className="py-3 px-3 text-slate-500">
                                                 {item.location_name}
@@ -1700,6 +1484,77 @@ export default function Welcome({
                     </div>
                 </div>
             )}
+
+            {/* ============================================================== */}
+            {/* 8.5 SECTION: BANTUAN / FAQ (#faq)                              */}
+            {/* ============================================================== */}
+            <section id="faq" className="py-20 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto w-full">
+                <div className="text-center space-y-3 mb-12">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-50 text-[#0077b6] text-xs font-bold border border-sky-200">
+                        <i className="bi bi-question-circle-fill"></i>
+                        <span>BANTUAN &amp; FAQ</span>
+                    </div>
+                    <h2 className="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
+                        Pertanyaan yang Sering Diajukan
+                    </h2>
+                    <p className="text-xs sm:text-sm text-slate-500 font-medium max-w-md mx-auto">
+                        Panduan singkat seputar cek presensi mandiri, dispensasi rayon, dan akses sistem SIBAS.
+                    </p>
+                </div>
+
+                <div className="space-y-3">
+                    {[
+                        {
+                            q: 'Bagaimana cara siswa mengecek riwayat kehadiran ekstrakurikuler?',
+                            a: 'Siswa cukup menekan tombol "Cek Presensi" di navbar atau hero halaman ini, lalu memasukkan NIS atau nama lengkap. Data jumlah hadir, sakit, izin, dan alpa akan langsung ditampilkan tanpa perlu login.',
+                        },
+                        {
+                            q: 'Apa yang harus dilakukan jika siswa berhalangan hadir atau mendapat tugas sekolah?',
+                            a: 'Hubungi Pembimbing Siswa (PS) rayon masing-masing sebelum atau saat kegiatan berlangsung. PS dapat menginputkan status Izin, Sakit, atau Dispensasi resmi secara langsung ke sistem agar tidak tercatat Alpa.',
+                        },
+                        {
+                            q: 'Bagaimana jika siswa mengikuti lebih dari satu eskul di hari dan jam yang sama?',
+                            a: 'Sistem SIBAS memiliki deteksi bentrok jadwal otomatis berdasarkan tanggal dan irisan jam latihan. Admin kesiswaan dan instruktur akan memantau jadwal ganda tersebut agar kehadiran siswa tetap terkoordinasi.',
+                        },
+                        {
+                            q: 'Siapa yang dapat melakukan login ke dashboard SIBAS?',
+                            a: 'Halaman login diperuntukkan bagi Administrator Kesiswaan, Instruktur/Pembina Ekstrakurikuler, dan Pembimbing Siswa (PS). Pembuatan akun dikelola terpusat oleh Admin Kesiswaan untuk menjaga keamanan data.',
+                        },
+                    ].map((faq, idx) => {
+                        const isOpen = openFaqIndex === idx;
+                        return (
+                            <div
+                                key={idx}
+                                className={`rounded-2xl border transition-all duration-200 ${
+                                    isOpen
+                                        ? 'bg-white border-sky-200 shadow-sm'
+                                        : 'bg-white/70 border-slate-200/80 hover:border-sky-200'
+                                }`}
+                            >
+                                <button
+                                    type="button"
+                                    onClick={() => setOpenFaqIndex(isOpen ? -1 : idx)}
+                                    className="w-full px-6 py-4 flex items-center justify-between gap-4 text-left"
+                                >
+                                    <span className={`text-xs sm:text-sm font-bold ${isOpen ? 'text-[#1a73e8]' : 'text-slate-800'}`}>
+                                        {faq.q}
+                                    </span>
+                                    <span className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                                        isOpen ? 'bg-[#1a73e8]/10 text-[#1a73e8] rotate-180' : 'bg-slate-100 text-slate-500'
+                                    }`}>
+                                        <i className="bi bi-chevron-down text-xs"></i>
+                                    </span>
+                                </button>
+                                {isOpen && (
+                                    <div className="px-6 pb-5 text-xs sm:text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-3">
+                                        {faq.a}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            </section>
 
             {/* ============================================================== */}
             {/* 9. FOOTER CLEAN MODERN                                         */}

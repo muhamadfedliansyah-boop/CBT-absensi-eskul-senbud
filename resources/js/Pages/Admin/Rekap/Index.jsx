@@ -6,9 +6,11 @@ export default function RekapIndex({
     eskuls = [],
     totalPresensi = 0,
     hadirCount = 0,
-    globalAttendance = [],
 }) {
-    const rate = totalPresensi > 0 ? Math.round((hadirCount / totalPresensi) * 100) : 100;
+    const rate = totalPresensi > 0 ? Math.round((hadirCount / totalPresensi) * 100) : 0;
+    const now = new Date();
+    const semesterLabel = now.getMonth() + 1 <= 6 ? 'Semester Genap' : 'Semester Ganjil';
+    const startYear = now.getMonth() + 1 <= 6 ? now.getFullYear() - 1 : now.getFullYear();
 
     return (
         <AuthenticatedLayout>
@@ -17,8 +19,10 @@ export default function RekapIndex({
             <div className="space-y-6">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                        <h2 className="text-xl font-black text-slate-900">Rekapitulasi Kehadiran & Laporan Global</h2>
-                        <p className="text-xs text-slate-500">Statistik transparansi absensi eskul semester genap.</p>
+                        <h2 className="text-xl font-black text-slate-900">Rekapitulasi Kehadiran &amp; Laporan Global</h2>
+                        <p className="text-xs text-slate-500">
+                            Statistik transparansi absensi eskul {semesterLabel} {startYear}/{startYear + 1}.
+                        </p>
                     </div>
                     <div className="flex items-center gap-2">
                         <a

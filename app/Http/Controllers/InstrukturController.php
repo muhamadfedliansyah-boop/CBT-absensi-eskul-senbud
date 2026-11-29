@@ -288,7 +288,13 @@ class InstrukturController extends Controller
      */
     public function sanggaIndex($eskul_id)
     {
-        $eskul = Eskul::with(['sanggas.members.rayon', 'sanggas.picStudent', 'schedules'])->findOrFail($eskul_id);
+        $eskul = Eskul::with([
+            'sanggas.members.rayon',
+            'sanggas.picStudent',
+            'schedules' => fn($q) => $q->orderBy('activity_date', 'asc')->with('sanggaRooms'),
+            'students.rayon',
+        ])->findOrFail($eskul_id);
+
         $user = Auth::user();
         if (!$user->isAdmin() && $eskul->instruktur_id !== $user->id) {
             abort(403, 'Akses Ditolak. Anda hanya dapat mengelola sangga pada eskul yang Anda ajar.');
@@ -313,6 +319,9 @@ class InstrukturController extends Controller
             'pic_student_id' => 'required|exists:students,id',
             'member_ids' => 'nullable|array',
             'member_ids.*' => 'exists:students,id',
+        ], [
+            'name.required' => 'Nama sangga / kelompok wajib diisi.',
+            'pic_student_id.required' => 'Penanggung jawab (PIC) sangga wajib dipilih.',
         ]);
 
         $sangga = Sangga::create([
@@ -321,9 +330,14 @@ class InstrukturController extends Controller
             'pic_student_id' => $validated['pic_student_id'],
         ]);
 
-        if (!empty($validated['member_ids'])) {
-            $sangga->members()->sync($validated['member_ids']);
-        }
+        $memberIds = collect($validated['member_ids'] ?? [])
+            ->push((int) $validated['pic_student_id'])
+            ->map(fn($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $sangga->members()->sync($memberIds);
 
         return back()->with('success', 'Sangga berhasil dibentuk.');
     }
@@ -333,13 +347,26 @@ class InstrukturController extends Controller
      */
     public function sanggaRoomStore(Request $request, $schedule_id)
     {
+        $schedule = Schedule::with('eskul')->findOrFail($schedule_id);
+        $user = Auth::user();
+
+        if (!$user->isAdmin() && $schedule->eskul->instruktur_id !== $user->id) {
+            abort(403, 'Akses Ditolak. Anda hanya dapat mengalokasikan ruangan untuk jadwal eskul yang Anda ajar.');
+        }
+
         $validated = $request->validate([
             'allocations' => 'required|array',
             'allocations.*.sangga_id' => 'required|exists:sanggas,id',
             'allocations.*.room_name' => 'required|string|max:100',
         ]);
 
+        $validSanggaIds = Sangga::where('eskul_id', $schedule->eskul_id)->pluck('id')->all();
+
         foreach ($validated['allocations'] as $item) {
+            if (!in_array((int) $item['sangga_id'], $validSanggaIds, true)) {
+                abort(403, 'Sangga yang dipilih tidak termasuk dalam cabang eskul jadwal ini.');
+            }
+
             SanggaScheduleRoom::updateOrCreate(
                 [
                     'schedule_id' => $schedule_id,

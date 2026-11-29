@@ -10,6 +10,7 @@ use App\Models\Student;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
@@ -34,21 +35,23 @@ class DashboardController extends Controller
             $recordedSessions = Schedule::has('attendances')->count();
             $completionRate = $totalSchedules > 0 ? round(($recordedSessions / $totalSchedules) * 100, 1) : 0;
 
-            // Detect clash warnings count
-            $multiEskulStudents = Student::has('eskuls', '>=', 2)->with('eskuls.schedules:id,eskul_id,activity_date')->get();
+            // Detect clash warnings count (same date & overlapping time across different eskuls)
+            $multiEskulStudents = Student::has('eskuls', '>=', 2)
+                ->with('eskuls.schedules:id,eskul_id,activity_date,start_time,end_time')
+                ->get();
             $clashStudentIds = [];
             foreach ($multiEskulStudents as $s) {
-                $dates = [];
+                $schedules = $s->eskuls->flatMap(fn($e) => $e->schedules);
                 $hasClash = false;
-                foreach ($s->eskuls as $e) {
-                    foreach ($e->schedules as $sch) {
-                        $d = $sch->activity_date;
-                        if (in_array($d, $dates)) {
+                for ($i = 0; $i < $schedules->count(); $i++) {
+                    for ($j = $i + 1; $j < $schedules->count(); $j++) {
+                        $schA = $schedules[$i];
+                        $schB = $schedules[$j];
+                        if ($schA->eskul_id !== $schB->eskul_id && Schedule::isTimeOverlapping($schA, $schB)) {
                             $clashStudentIds[] = $s->id;
                             $hasClash = true;
                             break;
                         }
-                        $dates[] = $d;
                     }
                     if ($hasClash) break;
                 }
@@ -145,13 +148,14 @@ class DashboardController extends Controller
         // 3. Pembimbing Siswa (PS) / Guru / Laboran Overview
         if ($user->isPS()) {
             $myRayons = Rayon::where('ps_id', $user->id)->with(['students.attendances', 'students.rayon'])->get();
-            $students = Student::whereIn('rayon_id', $myRayons->pluck('id'))->get();
+            $students = Student::whereIn('rayon_id', $myRayons->pluck('id'))->with('rayon')->get();
             $studentIds = $students->pluck('id');
 
             $totalRayonStudents = $students->count();
             $allAttendances = Attendance::whereIn('student_id', $studentIds)->with(['student.rayon', 'schedule.eskul'])->get();
             $totalPresensi = $allAttendances->count();
             $hadirCount = $allAttendances->where('status', 'HADIR')->count();
+            $izinSakitDispenCount = $allAttendances->whereIn('status', ['IZIN', 'SAKIT', 'DISPEN'])->count();
             $attendanceRate = $totalPresensi > 0 ? round(($hadirCount / $totalPresensi) * 100, 1) : 0;
 
             // Zero Alpa Students count (students with NO ALPA attendance)
@@ -170,6 +174,57 @@ class DashboardController extends Controller
                 ->take(5)
                 ->get();
 
+            // Weekly attendance trend for PS rayon students (up to 9 weeks/dates)
+            $groupedByDate = $allAttendances
+                ->filter(fn($a) => $a->schedule && $a->schedule->activity_date)
+                ->groupBy(fn($a) => $a->schedule->activity_date)
+                ->sortKeys()
+                ->take(9);
+
+            $weeklyTrend = [];
+            $weekNum = 1;
+            foreach ($groupedByDate as $date => $atts) {
+                $totalWeek = $atts->count();
+                $hadirWeek = $atts->where('status', 'HADIR')->count();
+                $rate = $totalWeek > 0 ? round(($hadirWeek / $totalWeek) * 100, 1) : 0;
+                $weeklyTrend[] = [
+                    'week' => 'M' . $weekNum,
+                    'date' => $date,
+                    'rate' => $rate,
+                    'pending' => false,
+                ];
+                $weekNum++;
+            }
+
+            $recordedWeeksCount = count($weeklyTrend);
+            while (count($weeklyTrend) < 9) {
+                $weeklyTrend[] = [
+                    'week' => 'M' . $weekNum,
+                    'date' => null,
+                    'rate' => 0,
+                    'pending' => true,
+                ];
+                $weekNum++;
+            }
+
+            // Mark latest recorded week as active
+            if ($recordedWeeksCount > 0) {
+                $weeklyTrend[$recordedWeeksCount - 1]['active'] = true;
+            }
+
+            $recentWeekDelta = null;
+            if ($recordedWeeksCount >= 2) {
+                $prevRate = $weeklyTrend[$recordedWeeksCount - 2]['rate'];
+                $currRate = $weeklyTrend[$recordedWeeksCount - 1]['rate'];
+                $recentWeekDelta = round($currRate - $prevRate, 1);
+            }
+
+            $now = now();
+            $isGenap = $now->month <= 6;
+            $startYear = $isGenap ? $now->year - 1 : $now->year;
+            $semesterLabel = ($isGenap ? 'Semester Genap ' : 'Semester Ganjil ')
+                . substr((string) $startYear, -2) . '/' . substr((string) ($startYear + 1), -2);
+
             return Inertia::render('Dashboard/PS', [
                 'myRayons' => $myRayons,
                 'totalStudents' => $totalRayonStudents,
@@ -178,6 +233,22 @@ class DashboardController extends Controller
                 'actionNeededCount' => $actionNeededCount,
                 'alpaCases' => $alpaCases->take(10)->values(),
                 'rayonSchedules' => $rayonSchedules,
+                'weeklyTrend' => $weeklyTrend,
+                'studentsList' => $students->map(fn($s) => [
+                    'id' => $s->id,
+                    'nis' => $s->nis,
+                    'name' => $s->name,
+                    'rayon' => $s->rayon?->name ?? '-',
+                ])->values(),
+                'rayonStats' => [
+                    'recordedWeeks' => $recordedWeeksCount,
+                    'totalWeeks' => 9,
+                    'cumulativeHadir' => $hadirCount,
+                    'totalIzinSakitDispen' => $izinSakitDispenCount,
+                    'totalAlpa' => $actionNeededCount,
+                    'recentWeekDelta' => $recentWeekDelta,
+                    'semesterLabel' => $semesterLabel,
+                ],
             ]);
         }
 

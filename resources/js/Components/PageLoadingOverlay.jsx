@@ -15,6 +15,7 @@ export default function PageLoadingOverlay() {
 
     const intervalRef = useRef(null);
     const timeoutRef  = useRef(null);
+    const activeRef   = useRef(false);
 
     // Bersihkan semua timer
     const clearTimers = () => {
@@ -56,18 +57,32 @@ export default function PageLoadingOverlay() {
     };
 
     useEffect(() => {
-        // Inertia router event listeners
-        const removeStart = router.on('start', () => {
+        // Inertia router event listeners — hanya tampilkan loading saat pindah halaman (GET ke pathname berbeda)
+        const removeStart = router.on('start', (event) => {
+            const visit = event?.detail?.visit;
+            const isPageChange =
+                visit &&
+                visit.method === 'get' &&
+                !visit.prefetch &&
+                visit.url.pathname !== window.location.pathname;
+
+            if (!isPageChange) return;
+
+            activeRef.current = true;
             clearTimers();
             startProgress();
         });
 
         const removeFinish = router.on('finish', () => {
+            if (!activeRef.current) return;
+            activeRef.current = false;
             finishProgress();
         });
 
         // Jika navigasi dibatalkan / error, juga sembunyikan overlay
         const removeError = router.on('error', () => {
+            if (!activeRef.current) return;
+            activeRef.current = false;
             finishProgress();
         });
 

@@ -23,6 +23,8 @@ export default function AdminDashboard({
     const todayStr = today.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
     const [selectedRow, setSelectedRow] = useState(0);
     const [hoveredCard, setHoveredCard] = useState(null); // null | 'eskul' | 'siswa' | 'jadwal' | 'rekap'
+    const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'compact'
+    const [isSystemInfoOpen, setIsSystemInfoOpen] = useState(false);
 
     return (
         <AuthenticatedLayout>
@@ -52,14 +54,22 @@ export default function AdminDashboard({
 
                         <div className="flex items-center gap-1 bg-[#eef2f6] p-1 rounded-xl">
                             <button
-                                title="Tampilan Grid"
-                                className="w-8 h-8 rounded-lg bg-white text-[#0077b6] flex items-center justify-center text-sm shadow-2xs font-bold"
+                                type="button"
+                                onClick={() => setViewMode(viewMode === 'grid' ? 'compact' : 'grid')}
+                                title={viewMode === 'grid' ? 'Ubah ke Tampilan Daftar Ringkas' : 'Ubah ke Tampilan Grid'}
+                                className={`w-8 h-8 rounded-lg flex items-center justify-center text-sm transition-all font-bold ${
+                                    viewMode === 'grid'
+                                        ? 'bg-white text-[#0077b6] shadow-2xs'
+                                        : 'bg-[#0077b6] text-white shadow-2xs'
+                                }`}
                             >
-                                <i className="bi bi-grid-fill"></i>
+                                <i className={`bi ${viewMode === 'grid' ? 'bi-grid-fill' : 'bi-list-ul'}`}></i>
                             </button>
                             <button
+                                type="button"
+                                onClick={() => setIsSystemInfoOpen(true)}
                                 title="Informasi Sistem"
-                                className="w-8 h-8 rounded-lg text-slate-500 hover:text-slate-800 flex items-center justify-center text-sm transition-colors"
+                                className="w-8 h-8 rounded-lg text-slate-500 hover:text-[#0077b6] hover:bg-white flex items-center justify-center text-sm transition-colors"
                             >
                                 <i className="bi bi-info-circle"></i>
                             </button>
@@ -73,14 +83,14 @@ export default function AdminDashboard({
                 <div className="space-y-4">
                     <div className="flex items-center justify-between">
                         <h2 className="text-xs sm:text-sm font-extrabold text-slate-800 uppercase tracking-wider">
-                            QUICK ACSES
+                            QUICK ACCESS
                         </h2>
                         <span className="text-[11px] font-semibold text-slate-400">
                             4 Modul Terpusat
                         </span>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                    <div className={viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5' : 'grid grid-cols-1 sm:grid-cols-2 gap-4'}>
                         
                         {/* ── CARD 1: Ekstrakurikuler & Senbud ── */}
                         {(() => {
@@ -222,17 +232,22 @@ export default function AdminDashboard({
 
                         {/* ── CARD 4: Rekapitulasi Presensi Mingguan ── */}
                         {(() => {
-                            const isBlue = hoveredCard === 'rekap';
+                            const isBlue = hoveredCard === null ? false : hoveredCard === 'rekap';
                             return (
                                 <div
-                                    className="pt-4"
+                                    className="relative pt-4"
                                     onMouseEnter={() => setHoveredCard('rekap')}
                                     onMouseLeave={() => setHoveredCard(null)}
                                     style={{ transform: isBlue ? 'scale(1.03)' : 'scale(1)', transition: 'transform 0.3s cubic-bezier(0.4,0,0.2,1)', zIndex: isBlue ? 2 : 1 }}
                                 >
+                                    {/* Tab folder atas */}
+                                    <div
+                                        className="absolute top-0 left-0 w-32 h-6 rounded-t-2xl z-0 transition-all duration-300"
+                                        style={{ backgroundColor: isBlue ? '#0077b6' : '#edf1f7' }}
+                                    />
                                     <Link
                                         href="/admin/rekapitulasi"
-                                        className="block rounded-2xl p-5 h-38 flex flex-col justify-between transition-all duration-300"
+                                        className="relative z-10 block rounded-2xl rounded-tl-none p-5 h-38 flex flex-col justify-between transition-all duration-300"
                                         style={{
                                             backgroundColor: isBlue ? '#0077b6' : '#edf1f7',
                                             color: isBlue ? 'white' : '#1e293b',
@@ -359,6 +374,9 @@ export default function AdminDashboard({
                                 ) : (
                                     schedulesList.map((sch, idx) => {
                                         const hasAttendances = sch.attendances && sch.attendances.length > 0;
+                                        const hadirCount = hasAttendances
+                                            ? sch.attendances.filter((a) => a.status === 'HADIR').length
+                                            : 0;
                                         const isSenbud = sch.eskul?.type === 'SENBUD';
                                         const isPramuka = sch.eskul?.type === 'PRAMUKA';
                                         
@@ -437,7 +455,7 @@ export default function AdminDashboard({
                                                         ></span>
                                                         <span>
                                                             {hasAttendances
-                                                                ? `${sch.attendances.length} Siswa Hadir`
+                                                                ? `${hadirCount}/${sch.attendances.length} Hadir`
                                                                 : 'Belum Diabsen'}
                                                         </span>
                                                     </span>
@@ -571,6 +589,59 @@ export default function AdminDashboard({
                 </div>
 
             </div>
+
+            {/* MODAL INFORMASI SISTEM SIBAS */}
+            {isSystemInfoOpen && (
+                <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-xl bg-sky-100 text-[#0077b6] flex items-center justify-center text-lg">
+                                    <i className="bi bi-shield-check"></i>
+                                </div>
+                                <div>
+                                    <h3 className="text-base font-black text-slate-900">Informasi Sistem SIBAS</h3>
+                                    <p className="text-[11px] text-slate-500">Ringkasan Status Database &amp; Modul</p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsSystemInfoOpen(false)}
+                                className="w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center"
+                            >
+                                <i className="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+
+                        <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100 space-y-2.5 text-xs">
+                            <div className="flex justify-between">
+                                <span className="text-slate-500 font-semibold">Total Akun Pengguna</span>
+                                <span className="font-bold text-slate-900">{totalUsers} Akun</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-slate-500 font-semibold">Siswa Belum Punya Rayon</span>
+                                <span className="font-bold text-slate-900">{incompleteData} Siswa</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-slate-500 font-semibold">Deteksi Jadwal Bentrok</span>
+                                <span className="font-bold text-[#0077b6]">{clashWarnings} Siswa</span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-slate-500 font-semibold">Ketuntasan Input Presensi</span>
+                                <span className="font-bold text-emerald-700">{completionRate}%</span>
+                            </div>
+                        </div>
+
+                        <button
+                            type="button"
+                            onClick={() => setIsSystemInfoOpen(false)}
+                            className="w-full py-2.5 rounded-xl bg-[#0077b6] hover:bg-[#005f93] text-white text-xs font-bold transition-all"
+                        >
+                            Tutup
+                        </button>
+                    </div>
+                </div>
+            )}
         </AuthenticatedLayout>
     );
 }

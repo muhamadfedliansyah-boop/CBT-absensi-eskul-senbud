@@ -94,7 +94,10 @@ class AdminController extends Controller
 
         $query = Student::with(['rayon', 'eskuls']);
         if ($search) {
-            $query->where('name', 'like', "%{$search}%")->orWhere('nis', 'like', "%{$search}%");
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('nis', 'like', "%{$search}%");
+            });
         }
         if ($rayonId) {
             $query->where('rayon_id', $rayonId);
@@ -130,32 +133,38 @@ class AdminController extends Controller
         $senbudOptions = $eskuls->filter(fn($e) => $e->type === 'SENBUD')->values();
         $produktifOptions = $eskuls->filter(fn($e) => $e->type === 'PRODUKTIF')->values();
 
-        // Detect students with clashing eskul dates (cached for fast pagination & filtering)
+        // Detect students with clashing eskul schedules (same date & overlapping time)
         $clashCount = Cache::remember('student_clash_count', 60, function () {
-            $multiEskulStudents = Student::has('eskuls', '>=', 2)->with('eskuls.schedules:id,eskul_id,activity_date')->get();
+            $multiEskulStudents = Student::has('eskuls', '>=', 2)
+                ->with('eskuls.schedules:id,eskul_id,activity_date,start_time,end_time')
+                ->get();
             $clashStudentIds = [];
+
             foreach ($multiEskulStudents as $s) {
-                $dates = [];
+                $schedules = $s->eskuls->flatMap(fn($e) => $e->schedules);
                 $hasClash = false;
-                foreach ($s->eskuls as $e) {
-                    foreach ($e->schedules as $sch) {
-                        $d = $sch->activity_date;
-                        if (in_array($d, $dates)) {
+
+                for ($i = 0; $i < $schedules->count(); $i++) {
+                    for ($j = $i + 1; $j < $schedules->count(); $j++) {
+                        $schA = $schedules[$i];
+                        $schB = $schedules[$j];
+                        if ($schA->eskul_id !== $schB->eskul_id && Schedule::isTimeOverlapping($schA, $schB)) {
                             $clashStudentIds[] = $s->id;
                             $hasClash = true;
                             break;
                         }
-                        $dates[] = $d;
                     }
                     if ($hasClash) break;
                 }
             }
+
             return count(array_unique($clashStudentIds));
         });
 
         $gformSpreadsheetUrl = Cache::get('gform_spreadsheet_url', '');
+        $search = $search ?? '';
 
-        return Inertia::render('Admin/Students/Index', compact('students', 'rayons', 'eskuls', 'eskulOptions', 'senbudOptions', 'produktifOptions', 'clashCount', 'gformSpreadsheetUrl'));
+        return Inertia::render('Admin/Students/Index', compact('students', 'rayons', 'eskuls', 'eskulOptions', 'senbudOptions', 'produktifOptions', 'clashCount', 'gformSpreadsheetUrl', 'search'));
     }
 
     public function studentStore(Request $request)
@@ -651,6 +660,27 @@ class AdminController extends Controller
 
     public function gformWebhook(Request $request)
     {
+        $configuredSecret = (string) config('services.gform.webhook_secret', '');
+        if ($configuredSecret === '') {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Webhook belum dikonfigurasi. Atur GFORM_WEBHOOK_SECRET di .env.',
+            ], 503);
+        }
+
+        $providedToken = (string) (
+            $request->header('X-Webhook-Token')
+            ?? $request->bearerToken()
+            ?? $request->input('webhook_secret', '')
+        );
+
+        if ($providedToken === '' || !hash_equals($configuredSecret, $providedToken)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Unauthorized: Token webhook tidak valid.',
+            ], 401);
+        }
+
         $nis = trim($request->input('nis', ''));
         $name = trim($request->input('name', $request->input('nama', '')));
         $rayonName = trim($request->input('rayon', ''));
@@ -787,33 +817,55 @@ class AdminController extends Controller
     // =========================================================
     public function clashDetection()
     {
-        // Find students enrolled in multiple eskuls that have schedules on the same date
+        // Find students enrolled in multiple eskuls with overlapping date & time
         $clashes = [];
 
-        // Get all students with their eskuls and schedules
-        $students = Student::with(['eskuls.schedules'])->get();
+        $students = Student::has('eskuls', '>=', 2)
+            ->with(['rayon', 'eskuls.schedules'])
+            ->get();
 
         foreach ($students as $student) {
-            if ($student->eskuls->count() < 2) continue;
-
-            $dateMap = []; // date => [eskul names]
+            $eskulSchedules = [];
             foreach ($student->eskuls as $eskul) {
                 foreach ($eskul->schedules as $schedule) {
-                    $date = $schedule->activity_date;
-                    if (!isset($dateMap[$date])) {
-                        $dateMap[$date] = [];
-                    }
-                    $dateMap[$date][] = [
-                        'eskul_name' => $eskul->name,
-                        'time' => substr($schedule->start_time, 0, 5) . ' - ' . substr($schedule->end_time, 0, 5),
-                        'location' => $schedule->location,
+                    $eskulSchedules[] = [
+                        'eskul' => $eskul,
+                        'schedule' => $schedule,
                     ];
                 }
             }
 
-            // Find dates with more than 1 eskul
-            foreach ($dateMap as $date => $eskulList) {
-                if (count($eskulList) > 1) {
+            $clashesByDate = [];
+            $count = count($eskulSchedules);
+            for ($i = 0; $i < $count; $i++) {
+                for ($j = $i + 1; $j < $count; $j++) {
+                    $itemA = $eskulSchedules[$i];
+                    $itemB = $eskulSchedules[$j];
+
+                    if ($itemA['eskul']->id === $itemB['eskul']->id) {
+                        continue;
+                    }
+
+                    if (Schedule::isTimeOverlapping($itemA['schedule'], $itemB['schedule'])) {
+                        $date = $itemA['schedule']->activity_date;
+                        if (!isset($clashesByDate[$date])) {
+                            $clashesByDate[$date] = [];
+                        }
+                        foreach ([$itemA, $itemB] as $item) {
+                            $sch = $item['schedule'];
+                            $key = $item['eskul']->id . '-' . $sch->id;
+                            $clashesByDate[$date][$key] = [
+                                'eskul_name' => $item['eskul']->name,
+                                'time' => substr((string) $sch->start_time, 0, 5) . ' - ' . substr((string) $sch->end_time, 0, 5),
+                                'location' => $sch->location,
+                            ];
+                        }
+                    }
+                }
+            }
+
+            foreach ($clashesByDate as $date => $eskulMap) {
+                if (count($eskulMap) > 1) {
                     $clashes[] = [
                         'student_id' => $student->id,
                         'student_name' => $student->name,
@@ -821,7 +873,7 @@ class AdminController extends Controller
                         'rayon' => $student->rayon ? $student->rayon->name : '-',
                         'date' => Carbon::parse($date)->translatedFormat('d F Y'),
                         'raw_date' => $date,
-                        'conflicting_eskuls' => $eskulList,
+                        'conflicting_eskuls' => array_values($eskulMap),
                     ];
                 }
             }

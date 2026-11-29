@@ -101,55 +101,57 @@ export default function EskulIndex({ eskuls = [], instructors = [] }) {
                         <table className="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
-                                    <th className="pb-3">Nama Ekstrakurikuler</th>
-                                    <th className="pb-3">Kategori</th>
-                                    <th className="pb-3">Instruktur / Pembina</th>
-                                    <th className="pb-3">Jumlah Siswa</th>
-                                    <th className="pb-3 text-right">Aksi</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Nama Ekstrakurikuler</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Kategori</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Instruktur / Pembina</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Jumlah Siswa</th>
+                                    <th className="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                                 {eskuls.map((eskul, idx) => (
                                     <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                                        <td className="py-3 font-bold text-slate-900">{eskul.name}</td>
-                                        <td className="py-3">
+                                        <td className="py-3.5 px-4 font-bold text-slate-900 whitespace-nowrap">{eskul.name}</td>
+                                        <td className="py-3.5 px-4 whitespace-nowrap">
                                             {eskul.type === 'SENBUD' ? (
-                                                <span className="px-2.5 py-1 bg-purple-50 text-purple-700 border border-purple-200 rounded-full text-[10px] font-extrabold flex items-center gap-1 w-fit">
+                                                <span className="px-2.5 py-1 bg-purple-50 text-purple-700 border border-purple-200 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
                                                     <i className="bi bi-palette-fill text-purple-500"></i>
                                                     Seni Budaya
                                                 </span>
                                             ) : eskul.type === 'PRODUKTIF' ? (
-                                                <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-extrabold flex items-center gap-1 w-fit">
+                                                <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
                                                     <i className="bi bi-cpu-fill text-emerald-500"></i>
                                                     Ekstrakurikuler Produktif
                                                 </span>
                                             ) : eskul.type === 'PRAMUKA' ? (
-                                                <span className="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-[10px] font-extrabold flex items-center gap-1 w-fit">
+                                                <span className="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
                                                     <i className="bi bi-compass-fill text-amber-500"></i>
                                                     Pramuka
                                                 </span>
                                             ) : (
-                                                <span className="px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded-full text-[10px] font-extrabold flex items-center gap-1 w-fit">
+                                                <span className="px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
                                                     <i className="bi bi-award-fill text-sky-500"></i>
                                                     Ekstrakurikuler
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="py-3">{eskul.instruktur?.name || <span className="text-amber-600 font-bold">Belum Ditentukan</span>}</td>
-                                        <td className="py-3 font-semibold">{eskul.students_count ?? eskul.students?.length ?? 0} Siswa</td>
-                                        <td className="py-3 text-right space-x-1.5">
-                                            <button
-                                                onClick={() => handleEditOpen(eskul)}
-                                                className="p-1.5 text-slate-400 hover:text-sky-600 rounded-lg hover:bg-sky-50"
-                                            >
-                                                <i className="bi bi-pencil-square"></i>
-                                            </button>
-                                            <button
-                                                onClick={() => handleDelete(eskul.id, eskul.name)}
-                                                className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50"
-                                            >
-                                                <i className="bi bi-trash3-fill"></i>
-                                            </button>
+                                        <td className="py-3.5 px-4 whitespace-nowrap">{eskul.instruktur?.name || <span className="text-amber-600 font-bold">Belum Ditentukan</span>}</td>
+                                        <td className="py-3.5 px-4 font-semibold whitespace-nowrap">{eskul.students_count ?? eskul.students?.length ?? 0} Siswa</td>
+                                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                            <div className="inline-flex items-center justify-end gap-1">
+                                                <button
+                                                    onClick={() => handleEditOpen(eskul)}
+                                                    className="p-1.5 text-slate-400 hover:text-sky-600 rounded-lg hover:bg-sky-50"
+                                                >
+                                                    <i className="bi bi-pencil-square"></i>
+                                                </button>
+                                                <button
+                                                    onClick={() => handleDelete(eskul.id, eskul.name)}
+                                                    className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50"
+                                                >
+                                                    <i className="bi bi-trash3-fill"></i>
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 ))}

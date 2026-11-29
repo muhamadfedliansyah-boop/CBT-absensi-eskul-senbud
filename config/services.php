@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'gform' => [
+        'webhook_secret' => env('GFORM_WEBHOOK_SECRET'),
+    ],
+
 ];

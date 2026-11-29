@@ -10,13 +10,15 @@ export default function StudentsIndex({
     produktifOptions = [],
     clashCount = 0,
     gformSpreadsheetUrl = '',
+    search: initialSearch = '',
 }) {
     const studentList = students?.data || students || [];
     const safeRayons = Array.isArray(rayons) ? rayons : (rayons?.data || Object.values(rayons || {}));
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
     const [editingStudent, setEditingStudent] = useState(null);
     const [isGSheetModalOpen, setIsGSheetModalOpen] = useState(false);
-    const [search, setSearch] = useState('');
+    const [gsheetTab, setGsheetTab] = useState('sync'); // 'sync' | 'script'
+    const [search, setSearch] = useState(initialSearch || '');
     const importFileRef = useRef(null);
 
     // Google Sheet sync form
@@ -266,25 +268,25 @@ function onFormSubmit(e) {
                 )}
 
                 {/* Table */}
-                <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs">
-                    <div className="overflow-x-auto">
+                <div className="bg-white rounded-3xl p-4 sm:p-6 border border-slate-200/80 shadow-xs">
+                    <div className="overflow-x-auto -mx-4 sm:mx-0">
                         <table className="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr className="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
-                                    <th className="pb-3">NIS</th>
-                                    <th className="pb-3">Nama Siswa</th>
-                                    <th className="pb-3">Rayon</th>
-                                    <th className="pb-3">Ekstrakurikuler</th>
-                                    <th className="pb-3">Seni Budaya</th>
-                                    <th className="pb-3">Eskul Produktif</th>
-                                    <th className="pb-3">Status</th>
-                                    <th className="pb-3 text-right">Aksi</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">NIS</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Nama Siswa</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Rayon</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Ekstrakurikuler</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Seni Budaya</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Eskul Produktif</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Status</th>
+                                    <th className="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
                                 {studentList.length === 0 ? (
                                     <tr>
-                                        <td colSpan="8" className="py-12 text-center text-slate-400">
+                                        <td colSpan="8" className="py-12 px-4 text-center text-slate-400">
                                             <i className="bi bi-inbox text-4xl block mb-2 opacity-50"></i>
                                             Belum ada data siswa. Tambahkan manual, import Excel, atau tarik dari Google Spreadsheet.
                                         </td>
@@ -298,20 +300,20 @@ function onFormSubmit(e) {
 
                                         return (
                                             <tr key={idx} className="hover:bg-slate-50/80 transition-colors">
-                                                <td className="py-3 font-mono font-bold text-slate-900">{st.nis}</td>
-                                                <td className="py-3 font-bold text-slate-800">{st.name}</td>
-                                                <td className="py-3">
-                                                    <span className="px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-bold text-slate-700">
+                                                <td className="py-3.5 px-4 font-mono font-bold text-slate-900 whitespace-nowrap">{st.nis}</td>
+                                                <td className="py-3.5 px-4 font-bold text-slate-800 min-w-[180px]">{st.name}</td>
+                                                <td className="py-3.5 px-4 whitespace-nowrap">
+                                                    <span className="inline-block px-2.5 py-1 bg-slate-100 border border-slate-200 rounded-lg text-[10px] font-bold text-slate-700 whitespace-nowrap">
                                                         {st.rayon?.name || '-'}
                                                     </span>
                                                 </td>
-                                                <td className="py-3">
+                                                <td className="py-3.5 px-4">
                                                     {eskulsOnly.length > 0 ? (
-                                                        <div className="flex flex-wrap gap-1">
+                                                        <div className="flex flex-wrap gap-1.5">
                                                             {eskulsOnly.map((es, i) => (
                                                                 <span
                                                                     key={i}
-                                                                    className="px-2 py-0.5 bg-sky-50 text-sky-700 border border-sky-200 rounded-md text-[10px] font-bold flex items-center gap-1"
+                                                                    className="px-2.5 py-1 bg-sky-50 text-sky-700 border border-sky-200 rounded-lg text-[10px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
                                                                 >
                                                                     <i className="bi bi-award text-sky-600"></i>
                                                                     {es.name}
@@ -319,18 +321,18 @@ function onFormSubmit(e) {
                                                             ))}
                                                         </div>
                                                     ) : (
-                                                        <span className="text-amber-600 font-bold text-[10px] flex items-center gap-1">
+                                                        <span className="text-amber-600 font-bold text-[10px] inline-flex items-center gap-1 whitespace-nowrap">
                                                             <i className="bi bi-exclamation-circle-fill"></i> Belum pilih eskul
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="py-3">
+                                                <td className="py-3.5 px-4">
                                                     {senbudsOnly.length > 0 ? (
-                                                        <div className="flex flex-wrap gap-1">
+                                                        <div className="flex flex-wrap gap-1.5">
                                                             {senbudsOnly.map((es, i) => (
                                                                 <span
                                                                     key={i}
-                                                                    className="px-2 py-0.5 bg-purple-50 text-purple-700 border border-purple-200 rounded-md text-[10px] font-bold flex items-center gap-1"
+                                                                    className="px-2.5 py-1 bg-purple-50 text-purple-700 border border-purple-200 rounded-lg text-[10px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
                                                                 >
                                                                     <i className="bi bi-palette text-purple-600"></i>
                                                                     {es.name}
@@ -338,18 +340,18 @@ function onFormSubmit(e) {
                                                             ))}
                                                         </div>
                                                     ) : (
-                                                        <span className="text-amber-600 font-bold text-[10px] flex items-center gap-1">
+                                                        <span className="text-amber-600 font-bold text-[10px] inline-flex items-center gap-1 whitespace-nowrap">
                                                             <i className="bi bi-exclamation-circle-fill"></i> Belum pilih senbud
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="py-3">
+                                                <td className="py-3.5 px-4">
                                                     {produktifOnly.length > 0 ? (
-                                                        <div className="flex flex-wrap gap-1">
+                                                        <div className="flex flex-wrap gap-1.5">
                                                             {produktifOnly.map((es, i) => (
                                                                 <span
                                                                     key={i}
-                                                                    className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md text-[10px] font-bold flex items-center gap-1"
+                                                                    className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap"
                                                                 >
                                                                     <i className="bi bi-cpu text-emerald-600"></i>
                                                                     {es.name}
@@ -360,32 +362,34 @@ function onFormSubmit(e) {
                                                         <span className="text-slate-400 text-[10px]">-</span>
                                                     )}
                                                 </td>
-                                                <td className="py-3">
+                                                <td className="py-3.5 px-4 whitespace-nowrap">
                                                     {isComplete ? (
-                                                        <span className="px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-md text-[10px] font-extrabold flex items-center gap-1 w-max">
+                                                        <span className="px-2.5 py-1 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-[10px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
                                                             <i className="bi bi-check-circle-fill"></i> Lengkap
                                                         </span>
                                                     ) : (
-                                                        <span className="px-2 py-0.5 bg-amber-50 text-amber-700 border border-amber-200 rounded-md text-[10px] font-extrabold flex items-center gap-1 w-max">
+                                                        <span className="px-2.5 py-1 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-[10px] font-extrabold inline-flex items-center gap-1 whitespace-nowrap">
                                                             <i className="bi bi-exclamation-triangle-fill"></i> Tidak Lengkap
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="py-3 text-right space-x-1.5">
-                                                    <button
-                                                        onClick={() => handleEditOpen(st)}
-                                                        className="p-1.5 text-slate-400 hover:text-sky-600 rounded-lg hover:bg-sky-50"
-                                                        title="Edit Data"
-                                                    >
-                                                        <i className="bi bi-pencil-square"></i>
-                                                    </button>
-                                                    <button
-                                                        onClick={() => handleDelete(st.id, st.name)}
-                                                        className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50"
-                                                        title="Hapus Data"
-                                                    >
-                                                        <i className="bi bi-trash3-fill"></i>
-                                                    </button>
+                                                <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                                    <div className="inline-flex items-center justify-end gap-1">
+                                                        <button
+                                                            onClick={() => handleEditOpen(st)}
+                                                            className="p-1.5 text-slate-400 hover:text-sky-600 rounded-lg hover:bg-sky-50 transition-colors"
+                                                            title="Edit Data"
+                                                        >
+                                                            <i className="bi bi-pencil-square"></i>
+                                                        </button>
+                                                        <button
+                                                            onClick={() => handleDelete(st.id, st.name)}
+                                                            className="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors"
+                                                            title="Hapus Data"
+                                                        >
+                                                            <i className="bi bi-trash3-fill"></i>
+                                                        </button>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         );
@@ -420,117 +424,152 @@ function onFormSubmit(e) {
             {/* MODAL SINKRONISASI GOOGLE SPREADSHEET (GFORM) */}
             {isGSheetModalOpen && (
                 <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
-                    <div className="bg-white rounded-3xl max-w-2xl w-full p-6 space-y-5 shadow-2xl animate-in zoom-in-95">
+                    <div className="bg-white rounded-3xl max-w-2xl w-full p-5 sm:p-6 space-y-4 shadow-2xl animate-in zoom-in-95">
+                        {/* Header */}
                         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                             <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+                                <div className="w-9 h-9 rounded-xl bg-emerald-500 text-white flex items-center justify-center font-bold text-base shadow-sm shrink-0">
                                     <i className="bi bi-google"></i>
                                 </div>
                                 <div>
-                                    <h3 className="text-base font-black text-slate-900">
+                                    <h3 className="text-sm sm:text-base font-black text-slate-900 leading-tight">
                                         Sambungkan Google Spreadsheet (Google Form)
                                     </h3>
-                                    <p className="text-xs text-slate-500">
-                                        Tarik data respon Google Form langsung ke SIBAS & pastikan tiap murid terdaftar di 1 Eskul & 1 Senbud.
+                                    <p className="text-[11px] text-slate-500">
+                                        Tarik data respon GForm atau aktifkan sinkronisasi otomatis via Apps Script.
                                     </p>
                                 </div>
                             </div>
                             <button
+                                type="button"
                                 onClick={() => setIsGSheetModalOpen(false)}
-                                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100"
+                                className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 shrink-0"
                             >
                                 <i className="bi bi-x-lg"></i>
                             </button>
                         </div>
 
-                        {/* Direct Sync Form */}
-                        <form onSubmit={handleSyncGoogleSheet} className="space-y-4">
-                            <div>
-                                <label className="block text-xs font-bold text-slate-700 mb-1">
-                                    Link / URL Google Spreadsheet (Respon Google Form)
-                                </label>
-                                <div className="relative">
+                        {/* Tab Switcher agar seluruh isi card pas di layar tanpa scroll */}
+                        <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl text-xs font-bold">
+                            <button
+                                type="button"
+                                onClick={() => setGsheetTab('sync')}
+                                className={`py-2 px-3 rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+                                    gsheetTab === 'sync'
+                                        ? 'bg-white text-emerald-700 shadow-xs'
+                                        : 'text-slate-500 hover:text-slate-700'
+                                }`}
+                            >
+                                <i className="bi bi-cloud-arrow-down-fill"></i>
+                                <span>Tarik Data Spreadsheet</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setGsheetTab('script')}
+                                className={`py-2 px-3 rounded-lg transition-all flex items-center justify-center gap-1.5 ${
+                                    gsheetTab === 'script'
+                                        ? 'bg-white text-sky-700 shadow-xs'
+                                        : 'text-slate-500 hover:text-slate-700'
+                                }`}
+                            >
+                                <i className="bi bi-lightning-charge-fill text-amber-500"></i>
+                                <span>Otomatisasi Apps Script</span>
+                            </button>
+                        </div>
+
+                        {gsheetTab === 'sync' ? (
+                            <form onSubmit={handleSyncGoogleSheet} className="space-y-3.5">
+                                <div>
+                                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                                        Link / URL Google Spreadsheet (Respon Google Form)
+                                    </label>
                                     <input
                                         type="url"
                                         required
                                         placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit"
                                         value={gsheetForm.data.sheet_url}
                                         onChange={(e) => gsheetForm.setData('sheet_url', e.target.value)}
-                                        className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                                        className="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                                     />
-                                </div>
-                                <p className="text-[11px] text-slate-500 mt-1">
-                                    <i className="bi bi-info-circle text-sky-600 mr-1"></i>
-                                    Pastikan hak akses spreadsheet diatur ke: <strong>"Siapa saja yang memiliki link"</strong> (Pelihat) agar dapat ditarik oleh sistem.
-                                </p>
-                                {gsheetForm.errors.sheet_url && (
-                                    <p className="text-xs text-rose-600 font-bold mt-1">
-                                        {gsheetForm.errors.sheet_url}
+                                    <p className="text-[11px] text-slate-500 mt-1">
+                                        <i className="bi bi-info-circle text-sky-600 mr-1"></i>
+                                        Pastikan akses spreadsheet diatur ke: <strong>"Siapa saja yang memiliki link"</strong> (Pelihat).
                                     </p>
-                                )}
-                            </div>
-
-                            <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200/80 text-xs space-y-2">
-                                <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                                    <i className="bi bi-layout-text-window-reverse text-emerald-600"></i>
-                                    Format Kolom Spreadsheet yang Didukung Otomatis:
+                                    {gsheetForm.errors.sheet_url && (
+                                        <p className="text-xs text-rose-600 font-bold mt-1">
+                                            {gsheetForm.errors.sheet_url}
+                                        </p>
+                                    )}
                                 </div>
-                                <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-600">
-                                    <div>• <strong>NIS</strong> / Nomor Induk Siswa</div>
-                                    <div>• <strong>Nama</strong> / Nama Lengkap Siswa</div>
-                                    <div>• <strong>Rayon</strong> / Rombel Rayon</div>
-                                    <div>• <strong>Pilihan Ekstrakurikuler</strong> (Wajib 1)</div>
-                                    <div>• <strong>Pilihan Seni Budaya</strong> (Wajib 1)</div>
-                                </div>
-                            </div>
 
-                            {/* Optional: Apps Script Section */}
-                            <details className="bg-sky-50/70 p-3.5 rounded-2xl border border-sky-200/60 text-xs">
-                                <summary className="font-bold text-sky-900 cursor-pointer flex items-center justify-between">
-                                    <span className="flex items-center gap-1.5">
-                                        <i className="bi bi-lightning-charge-fill text-amber-500"></i>
-                                        Mau Sinkronisasi Otomatis Setiap Murid Submit GForm? (Opsional)
-                                    </span>
-                                    <span className="text-[10px] text-sky-600">Buka Panduan</span>
-                                </summary>
-                                <div className="mt-3 space-y-2 text-[11px] text-sky-950">
-                                    <p>
-                                        Buka Google Spreadsheet respon &gt; Menu <strong>Extensions (Ekstensi)</strong> &gt; <strong>Apps Script</strong>.
-                                        Paste script di bawah ini lalu pasang Trigger <strong>On form submit</strong>:
-                                    </p>
-                                    <div className="relative">
-                                        <pre className="p-3 bg-slate-900 text-sky-200 rounded-xl overflow-x-auto text-[10px] font-mono leading-relaxed">
-                                            {sampleScript}
-                                        </pre>
-                                        <button
-                                            type="button"
-                                            onClick={copyToClipboard}
-                                            className="absolute right-2 top-2 px-2.5 py-1 bg-white/20 hover:bg-white/30 text-white rounded-lg text-[10px] font-bold"
-                                        >
-                                            {copiedScript ? 'Tersalin!' : 'Salin Script'}
-                                        </button>
+                                <div className="bg-slate-50 p-3 rounded-2xl border border-slate-200/80 text-xs space-y-1.5">
+                                    <div className="font-bold text-slate-800 flex items-center gap-1.5 text-[11px]">
+                                        <i className="bi bi-layout-text-window-reverse text-emerald-600"></i>
+                                        Format Kolom Spreadsheet yang Didukung Otomatis:
+                                    </div>
+                                    <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-600">
+                                        <div>• <strong>NIS</strong> / Nomor Induk Siswa</div>
+                                        <div>• <strong>Nama</strong> / Nama Lengkap Siswa</div>
+                                        <div>• <strong>Rayon</strong> / Rombel Rayon</div>
+                                        <div>• <strong>Pilihan Ekstrakurikuler</strong> (Wajib 1)</div>
+                                        <div>• <strong>Pilihan Seni Budaya</strong> (Wajib 1)</div>
+                                        <div>• <strong>Pilihan Eskul Produktif</strong> (Opsional)</div>
                                     </div>
                                 </div>
-                            </details>
 
-                            <div className="flex gap-2 pt-2">
-                                <button
-                                    type="button"
-                                    onClick={() => setIsGSheetModalOpen(false)}
-                                    className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all"
-                                >
-                                    Tutup
-                                </button>
-                                <button
-                                    type="submit"
-                                    disabled={gsheetForm.processing}
-                                    className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-xs"
-                                >
-                                    <i className="bi bi-arrow-repeat"></i>
-                                    <span>{gsheetForm.processing ? 'Menyinkronkan...' : 'Tarik & Sinkronkan Sekarang'}</span>
-                                </button>
+                                <div className="flex gap-2 pt-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsGSheetModalOpen(false)}
+                                        className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all"
+                                    >
+                                        Tutup
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={gsheetForm.processing}
+                                        className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 shadow-xs"
+                                    >
+                                        <i className="bi bi-arrow-repeat"></i>
+                                        <span>{gsheetForm.processing ? 'Menyinkronkan...' : 'Tarik & Sinkronkan Sekarang'}</span>
+                                    </button>
+                                </div>
+                            </form>
+                        ) : (
+                            <div className="space-y-3">
+                                <p className="text-[11px] text-slate-600 leading-relaxed">
+                                    Buka Google Spreadsheet respon &gt; Menu <strong>Extensions</strong> &gt; <strong>Apps Script</strong>. Paste script di bawah ini lalu pasang Trigger <strong>On form submit</strong>:
+                                </p>
+                                <div className="relative">
+                                    <pre className="p-3.5 bg-slate-900 text-sky-200 rounded-2xl overflow-x-auto text-[10px] font-mono leading-snug">
+                                        {sampleScript}
+                                    </pre>
+                                    <button
+                                        type="button"
+                                        onClick={copyToClipboard}
+                                        className="absolute right-2.5 top-2.5 px-2.5 py-1 bg-white/15 hover:bg-white/25 text-white rounded-lg text-[10px] font-bold transition-colors"
+                                    >
+                                        {copiedScript ? 'Tersalin!' : 'Salin Script'}
+                                    </button>
+                                </div>
+                                <div className="flex gap-2 pt-1">
+                                    <button
+                                        type="button"
+                                        onClick={() => setGsheetTab('sync')}
+                                        className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-all"
+                                    >
+                                        Kembali ke Tarik Data
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsGSheetModalOpen(false)}
+                                        className="flex-1 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-xl text-xs font-bold transition-all"
+                                    >
+                                        Selesai
+                                    </button>
+                                </div>
                             </div>
-                        </form>
+                        )}
                     </div>
                 </div>
             )}

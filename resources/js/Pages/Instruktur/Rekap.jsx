@@ -110,7 +110,7 @@ export default function RekapInstruktur({
                     <h1 className="text-xl font-bold text-slate-900">REKAPITULASI PRESENSI EKSTRAKURIKULER & SENI BUDAYA</h1>
                     <h2 className="text-base font-bold text-slate-700">{activeEskul?.name} ({activeEskul?.type})</h2>
                     <p className="text-xs text-slate-500">
-                        Tahun Ajaran 2024/2025 • Total Siswa: {summaryStats.total_students} • Total Sesi: {summaryStats.total_sessions}
+                        Tahun Ajaran {new Date().getMonth() + 1 <= 6 ? new Date().getFullYear() - 1 : new Date().getFullYear()}/{(new Date().getMonth() + 1 <= 6 ? new Date().getFullYear() : new Date().getFullYear() + 1)} • Total Siswa: {summaryStats.total_students} • Total Sesi: {summaryStats.total_sessions}
                     </p>
                 </div>
 

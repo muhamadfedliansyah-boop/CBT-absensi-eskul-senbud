@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\PSRayonExport;
 use App\Models\Attendance;
 use App\Models\Rayon;
 use App\Models\Schedule;
@@ -9,6 +10,7 @@ use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
+use Maatwebsite\Excel\Facades\Excel;
 
 class PSController extends Controller
 {
@@ -32,13 +34,17 @@ class PSController extends Controller
 
         if ($request->filled('search')) {
             $s = $request->get('search');
-            $query->where('name', 'like', "%{$s}%")->orWhere('nis', 'like', "%{$s}%");
+            $query->where(function ($q) use ($s) {
+                $q->where('name', 'like', "%{$s}%")
+                  ->orWhere('nis', 'like', "%{$s}%");
+            });
         }
 
         $students = $query->paginate(20)->withQueryString();
         $rayons   = $user->isAdmin() ? Rayon::all() : $user->rayons;
+        $search   = $request->get('search', '');
 
-        return Inertia::render('PS/Rayon', compact('students', 'rayons'));
+        return Inertia::render('PS/Rayon', compact('students', 'rayons', 'search'));
     }
 
     /**
@@ -110,5 +116,20 @@ class PSController extends Controller
         $rayons = $rayonQuery->get();
 
         return Inertia::render('PS/Laporan', compact('rayons'));
+    }
+
+    /**
+     * Unduh Rekapitulasi Presensi Siswa Rayon Bimbingan (.xlsx)
+     */
+    public function exportRayon()
+    {
+        $user = Auth::user();
+        $rayonIds = $user->isAdmin()
+            ? Rayon::pluck('id')->all()
+            : $user->rayons->pluck('id')->all();
+
+        $filename = 'Rekap_Presensi_Rayon_SIBAS_' . date('Y-m-d_His') . '.xlsx';
+
+        return Excel::download(new PSRayonExport($rayonIds), $filename);
     }
 }

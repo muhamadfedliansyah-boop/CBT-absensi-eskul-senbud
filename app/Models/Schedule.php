@@ -39,5 +39,27 @@ class Schedule extends Model
     {
         return $this->hasMany(SanggaScheduleRoom::class, 'schedule_id');
     }
+
+    /**
+     * Cek apakah dua jadwal berada di tanggal yang sama dan jamnya bertabrakan.
+     */
+    public static function isTimeOverlapping(self $a, self $b): bool
+    {
+        if ($a->activity_date !== $b->activity_date) {
+            return false;
+        }
+
+        $startA = $a->start_time ? substr((string) $a->start_time, 0, 5) : null;
+        $endA = $a->end_time ? substr((string) $a->end_time, 0, 5) : null;
+        $startB = $b->start_time ? substr((string) $b->start_time, 0, 5) : null;
+        $endB = $b->end_time ? substr((string) $b->end_time, 0, 5) : null;
+
+        // Jika salah satu jadwal tidak memiliki jam lengkap, fallback ke tanggal sama
+        if (!$startA || !$endA || !$startB || !$endB) {
+            return true;
+        }
+
+        return $startA < $endB && $startB < $endA;
+    }
 }
 

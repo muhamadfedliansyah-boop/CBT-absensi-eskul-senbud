@@ -276,14 +276,14 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                         <table className="w-full text-left border-collapse text-xs">
                             <thead>
                                 <tr className="border-b border-slate-100 text-slate-400 font-extrabold uppercase tracking-wider text-[10px]">
-                                    <th className="pb-3 w-10">No</th>
-                                    <th className="pb-3">Cabang Eskul & Tipe</th>
-                                    <th className="pb-3">Instruktur Pengampu</th>
-                                    <th className="pb-3">Tanggal Kegiatan</th>
-                                    <th className="pb-3">Waktu & Lokasi</th>
-                                    <th className="pb-3">Topik / Materi</th>
-                                    <th className="pb-3 text-center">Status Presensi</th>
-                                    <th className="pb-3 text-right">Aksi</th>
+                                    <th className="py-3 px-3 w-10 whitespace-nowrap">No</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Cabang Eskul & Tipe</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Instruktur Pengampu</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Tanggal Kegiatan</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Waktu & Lokasi</th>
+                                    <th className="py-3 px-4 whitespace-nowrap">Topik / Materi</th>
+                                    <th className="py-3 px-4 text-center whitespace-nowrap">Status Presensi</th>
+                                    <th className="py-3 px-4 text-right whitespace-nowrap">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-slate-100 font-medium text-slate-700">
@@ -302,8 +302,8 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
 
                                         return (
                                             <tr key={sch.id || idx} className="hover:bg-slate-50/80 transition-colors">
-                                                <td className="py-3 font-bold text-slate-400">{idx + 1}</td>
-                                                <td className="py-3">
+                                                <td className="py-3.5 px-3 font-bold text-slate-400 whitespace-nowrap">{idx + 1}</td>
+                                                <td className="py-3.5 px-4 whitespace-nowrap">
                                                     <div className="font-extrabold text-slate-900 flex items-center gap-2">
                                                         <span>{sch.eskul?.name}</span>
                                                         {hasPhoto && (
@@ -336,7 +336,7 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                                                         )}
                                                     </div>
                                                 </td>
-                                                <td className="py-3">
+                                                <td className="py-3.5 px-4 whitespace-nowrap">
                                                     <div className="font-bold text-slate-800 flex items-center gap-1.5">
                                                         <i className="bi bi-person-badge text-sky-600"></i>
                                                         <span>{instrukturName}</span>
@@ -345,10 +345,10 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                                                         {sch.eskul?.instruktur ? 'Akun Siap Mengabsen' : 'Tetapkan di Menu Eskul'}
                                                     </div>
                                                 </td>
-                                                <td className="py-3 font-mono font-bold text-slate-800">
+                                                <td className="py-3.5 px-4 font-mono font-bold text-slate-800 whitespace-nowrap">
                                                     {sch.activity_date}
                                                 </td>
-                                                <td className="py-3">
+                                                <td className="py-3.5 px-4 whitespace-nowrap">
                                                     <div className="font-semibold text-slate-800">
                                                         {sch.start_time ? sch.start_time.slice(0, 5) : ''} - {sch.end_time ? sch.end_time.slice(0, 5) : ''}
                                                     </div>
@@ -356,12 +356,12 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                                                         <i className="bi bi-geo-alt text-slate-400"></i> {sch.location || 'Ruang Standar'}
                                                     </div>
                                                 </td>
-                                                <td className="py-3 max-w-xs">
+                                                <td className="py-3.5 px-4 min-w-[180px] max-w-xs">
                                                     <span className="line-clamp-2 text-slate-600">
                                                         {sch.material_text || '-'}
                                                     </span>
                                                 </td>
-                                                <td className="py-3 text-center">
+                                                <td className="py-3.5 px-4 text-center whitespace-nowrap">
                                                     {attendanceCount > 0 ? (
                                                         <span className="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-[10px] font-extrabold">
                                                             <i className="bi bi-check-circle-fill text-emerald-600"></i>
@@ -374,7 +374,7 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
                                                         </span>
                                                     )}
                                                 </td>
-                                                <td className="py-3 text-right">
+                                                <td className="py-3.5 px-4 text-right whitespace-nowrap">
                                                     <div className="flex items-center justify-end gap-1.5">
                                                         <Link
                                                             href={`/instruktur/presensi/${sch.id}`}

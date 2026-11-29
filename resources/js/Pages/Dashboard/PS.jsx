@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Head, Link } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
@@ -10,10 +10,86 @@ export default function PSDashboard({
     actionNeededCount = 0,
     alpaCases = [],
     rayonSchedules = [],
+    weeklyTrend = [],
+    studentsList = [],
+    rayonStats = {
+        recordedWeeks: 0,
+        totalWeeks: 9,
+        cumulativeHadir: 0,
+        totalIzinSakitDispen: 0,
+        totalAlpa: 0,
+        recentWeekDelta: null,
+        semesterLabel: 'Semester Berjalan',
+    },
 }) {
     const rayonName = myRayons.length > 0 ? myRayons.map(r => r.name).join(', ') : 'Rayon Saya';
     const today = new Date();
     const todayStr = today.toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'short' });
+
+    const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
+    const [selectedStudentId, setSelectedStudentId] = useState(
+        alpaCases[0]?.student?.id || studentsList[0]?.id || ''
+    );
+    const [parentPhone, setParentPhone] = useState('');
+    const [copiedMsg, setCopiedMsg] = useState(false);
+
+    // Kategori kehadiran dinamis berdasarkan rata-rata kehadiran
+    const rateCategory = attendanceRate >= 90
+        ? { label: 'Sangat Baik', color: 'text-emerald-700' }
+        : attendanceRate >= 75
+        ? { label: 'Baik', color: 'text-sky-700' }
+        : attendanceRate > 0
+        ? { label: 'Perlu Perhatian', color: 'text-amber-700' }
+        : { label: 'Belum Ada Data', color: 'text-slate-500' };
+
+    const activeTrend = weeklyTrend.length > 0
+        ? weeklyTrend
+        : Array.from({ length: 9 }, (_, i) => ({ week: `M${i + 1}`, rate: 0, pending: true }));
+
+    const selectedStudent = studentsList.find(s => String(s.id) === String(selectedStudentId)) || studentsList[0];
+    const studentAlpaItems = selectedStudent
+        ? alpaCases.filter(a => String(a.student_id) === String(selectedStudent.id))
+        : [];
+    const defaultBroadcastMsg = selectedStudent
+        ? `Assalamu'alaikum Wr. Wb. Bapak/Ibu Orang Tua/Wali dari ${selectedStudent.name} (NIS: ${selectedStudent.nis}, ${selectedStudent.rayon}).\n\nKami selaku Pembimbing Siswa (PS) ${rayonName} menyampaikan laporan presensi ekstrakurikuler & seni budaya:\n`
+            + (studentAlpaItems.length > 0
+                ? `- Tercatat ${studentAlpaItems.length} kali tidak hadir tanpa keterangan (ALPA), terakhir pada ${studentAlpaItems[0]?.schedule?.eskul?.name || 'kegiatan eskul'} (${studentAlpaItems[0]?.schedule?.activity_date || '-'}).\n`
+                : `- Kehadiran siswa terpantau baik (${attendanceRate}% rata-rata rayon).\n`)
+            + `Mohon konfirmasi dan bimbingan dari Bapak/Ibu di rumah. Terima kasih.`
+        : `Assalamu'alaikum Wr. Wb. Laporan kehadiran ekstrakurikuler siswa Rayon ${rayonName}.`;
+
+    const [broadcastMessage, setBroadcastMessage] = useState(defaultBroadcastMsg);
+
+    const handleSelectStudent = (id) => {
+        setSelectedStudentId(id);
+        const st = studentsList.find(s => String(s.id) === String(id));
+        if (!st) return;
+        const stAlpa = alpaCases.filter(a => String(a.student_id) === String(st.id));
+        setBroadcastMessage(
+            `Assalamu'alaikum Wr. Wb. Bapak/Ibu Orang Tua/Wali dari ${st.name} (NIS: ${st.nis}, ${st.rayon}).\n\nKami selaku Pembimbing Siswa (PS) ${rayonName} menyampaikan laporan presensi ekstrakurikuler & seni budaya:\n`
+            + (stAlpa.length > 0
+                ? `- Tercatat ${stAlpa.length} kali tidak hadir tanpa keterangan (ALPA), terakhir pada ${stAlpa[0]?.schedule?.eskul?.name || 'kegiatan eskul'} (${stAlpa[0]?.schedule?.activity_date || '-'}).\n`
+                : `- Kehadiran siswa terpantau baik.\n`)
+            + `Mohon konfirmasi dan bimbingan dari Bapak/Ibu di rumah. Terima kasih.`
+        );
+    };
+
+    const normalizePhone = (raw) => {
+        const digits = String(raw || '').replace(/\D/g, '');
+        if (!digits) return '';
+        if (digits.startsWith('0')) return '62' + digits.slice(1);
+        return digits;
+    };
+
+    const handleCopyMessage = async () => {
+        try {
+            await navigator.clipboard.writeText(broadcastMessage);
+            setCopiedMsg(true);
+            setTimeout(() => setCopiedMsg(false), 2000);
+        } catch {
+            // fallback noop
+        }
+    };
 
     return (
         <AuthenticatedLayout>
@@ -38,7 +114,7 @@ export default function PSDashboard({
                                     Dashboard Pembimbing Siswa — {rayonName}
                                 </h1>
                                 <span className="px-3 py-1 bg-sky-100/80 text-sky-800 text-[11px] font-extrabold rounded-full shrink-0">
-                                    Semester Ganjil 24/25
+                                    {rayonStats.semesterLabel}
                                 </span>
                             </div>
                             <p className="text-xs sm:text-sm text-slate-500 max-w-4xl mt-1 font-medium leading-relaxed">
@@ -56,16 +132,20 @@ export default function PSDashboard({
                                 <span>Ajukan Dispensasi Siswa</span>
                             </Link>
 
-                            <button
-                                onClick={() => alert('Mengunduh rekapitulasi presensi Rayon Cisarua 3 (.xlsx)...')}
+                            <a
+                                href="/ps/export"
                                 className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95"
                             >
                                 <i className="bi bi-download"></i>
                                 <span>Unduh Rekap (.xlsx)</span>
-                            </button>
+                            </a>
 
                             <button
-                                onClick={() => alert('Membuka formulir broadcast pesan WhatsApp ke Orang Tua Rayon Cisarua 3.')}
+                                type="button"
+                                onClick={() => {
+                                    setBroadcastMessage(defaultBroadcastMsg);
+                                    setIsBroadcastOpen(true);
+                                }}
                                 className="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95"
                             >
                                 <i className="bi bi-whatsapp"></i>
@@ -112,10 +192,14 @@ export default function PSDashboard({
                         <div>
                             <div className="text-3xl font-black text-slate-900 leading-none flex items-baseline gap-2">
                                 <span>{attendanceRate}%</span>
-                                <span className="text-xs font-bold text-emerald-600">+1.4% vs M6</span>
+                                {rayonStats.recentWeekDelta !== null && (
+                                    <span className={`text-xs font-bold ${rayonStats.recentWeekDelta >= 0 ? 'text-emerald-600' : 'text-rose-600'}`}>
+                                        {rayonStats.recentWeekDelta >= 0 ? `+${rayonStats.recentWeekDelta}%` : `${rayonStats.recentWeekDelta}%`} vs pekan lalu
+                                    </span>
+                                )}
                             </div>
                             <div className="text-xs font-semibold text-slate-400 mt-2">
-                                Kategori: <strong className="text-emerald-700 font-bold">Sangat Baik</strong> • Target: ≥ 90%
+                                Kategori: <strong className={`${rateCategory.color} font-bold`}>{rateCategory.label}</strong> • Target: ≥ 90%
                             </div>
                         </div>
                     </div>
@@ -156,7 +240,7 @@ export default function PSDashboard({
                                 {actionNeededCount} <span className="text-xs font-bold text-slate-400 font-sans">Kasus Alpa Terdata</span>
                             </div>
                             <div className="flex items-center justify-between text-xs font-bold text-slate-500 mt-2">
-                                <span>2 Baru • 1 Selesai</span>
+                                <span>{rayonStats.totalIzinSakitDispen} Izin / Dispen Tercatat</span>
                                 <Link href="/ps/rayon" className="text-rose-600 hover:text-rose-800 underline">
                                     Buka Detail →
                                 </Link>
@@ -184,11 +268,11 @@ export default function PSDashboard({
                                     </h3>
                                 </div>
                                 <span className="px-3 py-1 bg-rose-100 text-rose-700 rounded-full text-[10px] font-extrabold">
-                                    2 Menunggu Verifikasi
+                                    {actionNeededCount} Kasus Terdata
                                 </span>
                             </div>
                             <p className="text-xs text-slate-400 font-medium -mt-2">
-                                Siswa rayon yang tercatat absen tanpa keterangan pada Sesi Pekan ke-7
+                                Siswa rayon yang tercatat absen tanpa keterangan pada kegiatan ekstrakurikuler &amp; seni budaya
                             </p>
 
                             {/* Cases List */}
@@ -249,19 +333,9 @@ export default function PSDashboard({
                             {/* 9 Weeks Bar Chart Display */}
                             <div className="bg-slate-50/60 rounded-2xl p-5 border border-slate-100">
                                 <div className="grid grid-cols-9 gap-2 items-end h-44 pb-2 border-b border-slate-200">
-                                    {[
-                                        { week: 'M1', rate: 98, color: 'bg-[#0077b6]' },
-                                        { week: 'M2', rate: 97, color: 'bg-[#0077b6]' },
-                                        { week: 'M3', rate: 95, color: 'bg-[#0077b6]' },
-                                        { week: 'M4', rate: 96, color: 'bg-[#0077b6]' },
-                                        { week: 'M5', rate: 99, color: 'bg-[#0077b6]' },
-                                        { week: 'M6', rate: 94, color: 'bg-[#0077b6]' },
-                                        { week: 'M7*', rate: 96.8, color: 'bg-emerald-600', active: true },
-                                        { week: 'M8', rate: 0, pending: true },
-                                        { week: 'M9', rate: 0, pending: true },
-                                    ].map((item, idx) => (
-                                        <div key={idx} className="flex flex-col items-center gap-1.5 h-full justify-end group">
-                                            {item.rate > 0 && (
+                                    {activeTrend.map((item, idx) => (
+                                        <div key={idx} className="flex flex-col items-center gap-1.5 h-full justify-end group" title={item.date ? `${item.date}: ${item.rate}% hadir` : 'Belum terlaksana'}>
+                                            {!item.pending && (
                                                 <span className="text-[10px] font-extrabold text-slate-700">
                                                     {item.rate}%
                                                 </span>
@@ -270,12 +344,12 @@ export default function PSDashboard({
                                                 className={`w-full rounded-t-lg transition-all duration-300 ${
                                                     item.pending
                                                         ? 'h-2 bg-slate-200/60 border border-dashed border-slate-300'
-                                                        : `${item.color} shadow-sm group-hover:opacity-90`
+                                                        : `${item.active ? 'bg-emerald-600' : 'bg-[#0077b6]'} shadow-sm group-hover:opacity-90`
                                                 }`}
-                                                style={{ height: item.rate > 0 ? `${(item.rate / 100) * 110}px` : '8px' }}
+                                                style={{ height: !item.pending ? `${Math.max((item.rate / 100) * 110, 8)}px` : '8px' }}
                                             ></div>
                                             <span className={`text-[10px] font-extrabold ${item.active ? 'text-emerald-700' : 'text-slate-500'}`}>
-                                                {item.week}
+                                                {item.week}{item.active ? '*' : ''}
                                             </span>
                                         </div>
                                     ))}
@@ -285,19 +359,19 @@ export default function PSDashboard({
                                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 pt-4 text-center">
                                     <div className="p-2.5 rounded-xl bg-white border border-slate-100">
                                         <div className="text-[10px] font-bold text-slate-400 uppercase">Sesi Terlaksana</div>
-                                        <div className="text-sm font-black text-slate-900 mt-0.5">7 dari 9 Pekan</div>
+                                        <div className="text-sm font-black text-slate-900 mt-0.5">{rayonStats.recordedWeeks} dari {rayonStats.totalWeeks} Pekan</div>
                                     </div>
                                     <div className="p-2.5 rounded-xl bg-white border border-slate-100">
                                         <div className="text-[10px] font-bold text-slate-400 uppercase">Kehadiran Kumulatif</div>
-                                        <div className="text-sm font-black text-emerald-600 mt-0.5">352 Siswa-Sesi</div>
+                                        <div className="text-sm font-black text-emerald-600 mt-0.5">{rayonStats.cumulativeHadir} Siswa-Sesi</div>
                                     </div>
                                     <div className="p-2.5 rounded-xl bg-white border border-slate-100">
                                         <div className="text-[10px] font-bold text-slate-400 uppercase">Total Izin / Disp.</div>
-                                        <div className="text-sm font-black text-amber-600 mt-0.5">8 Berkas Sah</div>
+                                        <div className="text-sm font-black text-amber-600 mt-0.5">{rayonStats.totalIzinSakitDispen} Berkas Sah</div>
                                     </div>
                                     <div className="p-2.5 rounded-xl bg-white border border-slate-100">
                                         <div className="text-[10px] font-bold text-slate-400 uppercase">Total Alpa Rayon</div>
-                                        <div className="text-sm font-black text-rose-600 mt-0.5">4 Pelanggaran</div>
+                                        <div className="text-sm font-black text-rose-600 mt-0.5">{rayonStats.totalAlpa} Pelanggaran</div>
                                     </div>
                                 </div>
                             </div>
@@ -381,6 +455,94 @@ export default function PSDashboard({
                 </div>
 
             </div>
+
+            {/* MODAL BROADCAST WHATSAPP ORANG TUA */}
+            {isBroadcastOpen && (
+                <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+                    <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 space-y-4">
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg">
+                                    <i className="bi bi-whatsapp"></i>
+                                </div>
+                                <div>
+                                    <h3 className="text-base font-black text-slate-900">Kirim Pemberitahuan Orang Tua</h3>
+                                    <p className="text-[11px] text-slate-500">Rayon {rayonName}</p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setIsBroadcastOpen(false)}
+                                className="w-8 h-8 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-100 flex items-center justify-center"
+                            >
+                                <i className="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+
+                        <div className="space-y-3 text-xs">
+                            <div>
+                                <label className="block font-bold text-slate-700 mb-1">Pilih Siswa Binaan</label>
+                                <select
+                                    value={selectedStudentId}
+                                    onChange={(e) => handleSelectStudent(e.target.value)}
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 focus:outline-none focus:border-[#0077b6]"
+                                >
+                                    {studentsList.length === 0 ? (
+                                        <option value="">Belum ada data siswa di rayon ini</option>
+                                    ) : (
+                                        studentsList.map((st) => (
+                                            <option key={st.id} value={st.id}>
+                                                {st.name} ({st.nis}) — {st.rayon}
+                                            </option>
+                                        ))
+                                    )}
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="block font-bold text-slate-700 mb-1">Nomor WhatsApp Orang Tua / Wali</label>
+                                <input
+                                    type="tel"
+                                    value={parentPhone}
+                                    onChange={(e) => setParentPhone(e.target.value)}
+                                    placeholder="Contoh: 081234567890"
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-semibold text-slate-800 focus:outline-none focus:border-[#0077b6]"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="block font-bold text-slate-700 mb-1">Isi Pesan Laporan</label>
+                                <textarea
+                                    rows="5"
+                                    value={broadcastMessage}
+                                    onChange={(e) => setBroadcastMessage(e.target.value)}
+                                    className="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 font-medium text-slate-700 focus:outline-none focus:border-[#0077b6]"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+                            <button
+                                type="button"
+                                onClick={handleCopyMessage}
+                                className="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-all"
+                            >
+                                <i className="bi bi-clipboard mr-1.5"></i>
+                                {copiedMsg ? 'Tersalin!' : 'Salin Pesan'}
+                            </button>
+                            <a
+                                href={`https://wa.me/${normalizePhone(parentPhone)}?text=${encodeURIComponent(broadcastMessage)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all inline-flex items-center gap-1.5 shadow-sm"
+                            >
+                                <i className="bi bi-whatsapp"></i>
+                                <span>Buka WhatsApp</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            )}
         </AuthenticatedLayout>
     );
 }

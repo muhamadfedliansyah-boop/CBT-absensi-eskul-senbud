@@ -9,6 +9,7 @@ export default function AuthenticatedLayout({ children, title = 'SIBAS Dashboard
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [flashVisible, setFlashVisible] = useState(true);
     const [headerSearch, setHeaderSearch] = useState('');
+    const [activeHeaderPanel, setActiveHeaderPanel] = useState(null); // 'notif' | 'help' | 'settings' | null
 
     const handleLogout = (e) => {
         e.preventDefault();
@@ -28,6 +29,59 @@ export default function AuthenticatedLayout({ children, title = 'SIBAS Dashboard
         : isPS
         ? 'Pembimbing Siswa (PS)'
         : 'Instruktur Eskul & Senbud';
+
+    // Daftar menu cepat sesuai role untuk Global Search & Panel Bantuan
+    const quickModules = isAdmin
+        ? [
+            { label: 'Dashboard Utama', href: '/dashboard', icon: 'bi-grid-fill' },
+            { label: 'Master Ekstrakurikuler', href: '/admin/eskul', icon: 'bi-palette-fill' },
+            { label: 'Master Data Siswa', href: '/admin/students', icon: 'bi-mortarboard-fill' },
+            { label: 'Rayon & Pembimbing', href: '/admin/rayons', icon: 'bi-geo-alt-fill' },
+            { label: 'Data Instruktur', href: '/admin/instructors', icon: 'bi-person-badge-fill' },
+            { label: 'Kelola Akun Pengguna', href: '/admin/users', icon: 'bi-people-fill' },
+            { label: 'Jadwal & Alokasi Ruangan', href: '/admin/schedules', icon: 'bi-calendar3' },
+            { label: 'Galeri Foto Kegiatan', href: '/admin/galeri', icon: 'bi-images' },
+            { label: 'Deteksi Jadwal Bentrok', href: '/admin/clash-detection', icon: 'bi-exclamation-triangle-fill' },
+            { label: 'Rekap & Export Absensi', href: '/admin/rekapitulasi', icon: 'bi-file-earmark-spreadsheet-fill' },
+            { label: 'Input Presensi Eskul', href: '/instruktur/my-eskul', icon: 'bi-pencil-square' },
+        ]
+        : isPS
+        ? [
+            { label: 'Dashboard Pembimbing', href: '/dashboard', icon: 'bi-grid-fill' },
+            { label: 'Monitoring Siswa Rayon', href: '/ps/monitoring-rayon', icon: 'bi-people-fill' },
+            { label: 'Dispensasi & Izin Siswa', href: '/ps/dispensasi', icon: 'bi-file-earmark-medical-fill' },
+            { label: 'Laporan Keaktifan Rayon', href: '/ps/laporan', icon: 'bi-calendar3-range-fill' },
+        ]
+        : [
+            { label: 'Dashboard Instruktur', href: '/dashboard', icon: 'bi-grid-fill' },
+            { label: 'Eskul & Sesi Saya', href: '/instruktur/my-eskul', icon: 'bi-award-fill' },
+            { label: 'Galeri Foto Kegiatan', href: '/instruktur/galeri', icon: 'bi-images' },
+            { label: 'Rekap Kehadiran Siswa', href: '/instruktur/rekap', icon: 'bi-file-earmark-spreadsheet-fill' },
+        ];
+
+    const filteredQuickModules = headerSearch.trim()
+        ? quickModules.filter((m) => m.label.toLowerCase().includes(headerSearch.trim().toLowerCase()))
+        : [];
+
+    const handleGlobalSearchSubmit = (e) => {
+        e.preventDefault();
+        const q = headerSearch.trim();
+        if (!q) return;
+        setActiveHeaderPanel(null);
+        if (isAdmin) {
+            router.get('/admin/students', { search: q });
+        } else if (isPS) {
+            router.get('/ps/monitoring-rayon', { search: q });
+        } else if (filteredQuickModules.length > 0) {
+            router.get(filteredQuickModules[0].href);
+        } else {
+            router.get('/instruktur/my-eskul');
+        }
+    };
+
+    const toggleHeaderPanel = (panel) => {
+        setActiveHeaderPanel((prev) => (prev === panel ? null : panel));
+    };
 
     // Helper to determine active state of navigation links
     const isActive = (path) => {
@@ -87,8 +141,8 @@ export default function AuthenticatedLayout({ children, title = 'SIBAS Dashboard
                         </div>
 
                         {/* 2. Center: Large Pill Search Capsule */}
-                        <div className="hidden md:flex flex-1 max-w-xl mx-auto">
-                            <div className="relative w-full flex items-center">
+                        <div className="hidden md:flex flex-1 max-w-xl mx-auto relative">
+                            <form onSubmit={handleGlobalSearchSubmit} className="relative w-full flex items-center">
                                 <span className="absolute left-4.5 text-slate-400 text-sm pointer-events-none">
                                     <i className="bi bi-search"></i>
                                 </span>
@@ -96,22 +150,67 @@ export default function AuthenticatedLayout({ children, title = 'SIBAS Dashboard
                                     type="text"
                                     value={headerSearch}
                                     onChange={(e) => setHeaderSearch(e.target.value)}
-                                    placeholder="Cari siswa, eskul, instruktur, jadwal pertemuan, atau rayon..."
+                                    placeholder={
+                                        isAdmin
+                                            ? 'Cari siswa (NIS/Nama) atau buka modul cepat (tekan Enter)...'
+                                            : isPS
+                                            ? 'Cari siswa rayon (NIS/Nama) atau menu cepat...'
+                                            : 'Cari menu eskul, galeri, atau rekap...'
+                                    }
                                     className="w-full bg-[#f1f3f4] hover:bg-[#e8eaed] focus:bg-white text-xs sm:text-sm font-medium text-slate-700 placeholder-slate-400 rounded-full py-2.5 pl-11 pr-10 border-none focus:outline-none focus:ring-2 focus:ring-[#0077b6]/20 transition-all shadow-inner"
                                 />
                                 {headerSearch && (
                                     <button
+                                        type="button"
                                         onClick={() => setHeaderSearch('')}
                                         className="absolute right-4 text-slate-400 hover:text-slate-600 text-xs"
                                     >
                                         <i className="bi bi-x-circle-fill"></i>
                                     </button>
                                 )}
-                            </div>
+                            </form>
+
+                            {/* Quick Search Dropdown */}
+                            {headerSearch.trim().length > 0 && (
+                                <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-2xl border border-slate-200 shadow-xl py-2 z-50 text-xs">
+                                    {(isAdmin || isPS) && (
+                                        <button
+                                            type="button"
+                                            onClick={handleGlobalSearchSubmit}
+                                            className="w-full px-4 py-2.5 text-left hover:bg-sky-50 flex items-center justify-between text-[#0077b6] font-bold border-b border-slate-100"
+                                        >
+                                            <span className="flex items-center gap-2">
+                                                <i className="bi bi-search"></i>
+                                                <span>Cari siswa dengan kata kunci "{headerSearch.trim()}"</span>
+                                            </span>
+                                            <span className="text-[10px] bg-sky-100 px-2 py-0.5 rounded-full">Enter</span>
+                                        </button>
+                                    )}
+                                    {filteredQuickModules.length > 0 ? (
+                                        filteredQuickModules.map((mod) => (
+                                            <Link
+                                                key={mod.href}
+                                                href={mod.href}
+                                                onClick={() => setHeaderSearch('')}
+                                                className="px-4 py-2 hover:bg-slate-50 flex items-center gap-2.5 font-semibold text-slate-700"
+                                            >
+                                                <i className={`bi ${mod.icon} text-[#0077b6]`}></i>
+                                                <span>{mod.label}</span>
+                                            </Link>
+                                        ))
+                                    ) : (
+                                        !isAdmin && !isPS && (
+                                            <div className="px-4 py-2.5 text-slate-400 font-medium">
+                                                Tidak ada modul yang cocok.
+                                            </div>
+                                        )
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         {/* 3. Right: Utility Icons, User Profile & Sliders */}
-                        <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+                        <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0 relative">
                             
                             {/* Portal Siswa Pill */}
                             <Link
@@ -125,8 +224,12 @@ export default function AuthenticatedLayout({ children, title = 'SIBAS Dashboard
 
                             {/* Notification Bell */}
                             <button
+                                type="button"
+                                onClick={() => toggleHeaderPanel('notif')}
                                 title="Notifikasi"
-                                className="w-9 h-9 rounded-full text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors relative"
+                                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors relative ${
+                                    activeHeaderPanel === 'notif' ? 'bg-sky-100 text-[#0077b6]' : 'text-slate-600 hover:bg-slate-100'
+                                }`}
                             >
                                 <i className="bi bi-bell text-lg"></i>
                                 <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#0077b6]"></span>
@@ -134,19 +237,118 @@ export default function AuthenticatedLayout({ children, title = 'SIBAS Dashboard
 
                             {/* Question / Help */}
                             <button
+                                type="button"
+                                onClick={() => toggleHeaderPanel('help')}
                                 title="Bantuan & Petunjuk"
-                                className="w-9 h-9 rounded-full text-slate-600 hover:bg-slate-100 hidden sm:flex items-center justify-center transition-colors"
+                                className={`w-9 h-9 rounded-full hidden sm:flex items-center justify-center transition-colors ${
+                                    activeHeaderPanel === 'help' ? 'bg-sky-100 text-[#0077b6]' : 'text-slate-600 hover:bg-slate-100'
+                                }`}
                             >
                                 <i className="bi bi-question-circle text-lg"></i>
                             </button>
 
                             {/* Settings Gear */}
                             <button
-                                title="Pengaturan Sistem"
-                                className="w-9 h-9 rounded-full text-slate-600 hover:bg-slate-100 flex items-center justify-center transition-colors"
+                                type="button"
+                                onClick={() => toggleHeaderPanel('settings')}
+                                title="Pengaturan & Info Akun"
+                                className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
+                                    activeHeaderPanel === 'settings' ? 'bg-sky-100 text-[#0077b6]' : 'text-slate-600 hover:bg-slate-100'
+                                }`}
                             >
                                 <i className="bi bi-gear text-lg"></i>
                             </button>
+
+                            {/* Header Utility Popover */}
+                            {activeHeaderPanel && (
+                                <div className="absolute top-full right-0 mt-3 w-80 bg-white rounded-2xl border border-slate-200 shadow-2xl p-4 z-50 text-xs space-y-3">
+                                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                                        <span className="font-black text-slate-900 uppercase tracking-wider text-[11px]">
+                                            {activeHeaderPanel === 'notif' && 'Pintasan & Notifikasi'}
+                                            {activeHeaderPanel === 'help' && 'Panduan Cepat SIBAS'}
+                                            {activeHeaderPanel === 'settings' && 'Informasi Akun & Sistem'}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setActiveHeaderPanel(null)}
+                                            className="text-slate-400 hover:text-slate-700"
+                                        >
+                                            <i className="bi bi-x-lg"></i>
+                                        </button>
+                                    </div>
+
+                                    {activeHeaderPanel === 'notif' && (
+                                        <div className="space-y-2">
+                                            {isAdmin && (
+                                                <>
+                                                    <Link href="/admin/clash-detection" onClick={() => setActiveHeaderPanel(null)} className="block p-2.5 rounded-xl bg-sky-50/70 hover:bg-sky-50 border border-sky-100">
+                                                        <div className="font-bold text-[#0077b6]">Cek Deteksi Jadwal Bentrok</div>
+                                                        <div className="text-[11px] text-slate-500 mt-0.5">Pantau siswa dengan jadwal bertabrakan</div>
+                                                    </Link>
+                                                    <Link href="/admin/rekapitulasi" onClick={() => setActiveHeaderPanel(null)} className="block p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-100">
+                                                        <div className="font-bold text-slate-800">Rekap &amp; Export Absensi</div>
+                                                        <div className="text-[11px] text-slate-500 mt-0.5">Unduh laporan kehadiran terbaru (.xlsx)</div>
+                                                    </Link>
+                                                </>
+                                            )}
+                                            {isPS && (
+                                                <>
+                                                    <Link href="/ps/monitoring-rayon" onClick={() => setActiveHeaderPanel(null)} className="block p-2.5 rounded-xl bg-sky-50/70 hover:bg-sky-50 border border-sky-100">
+                                                        <div className="font-bold text-[#0077b6]">Monitoring Siswa Rayon</div>
+                                                        <div className="text-[11px] text-slate-500 mt-0.5">Cek kehadiran &amp; tindak lanjut alpa</div>
+                                                    </Link>
+                                                    <Link href="/ps/dispensasi" onClick={() => setActiveHeaderPanel(null)} className="block p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-100">
+                                                        <div className="font-bold text-slate-800">Dispensasi &amp; Izin Siswa</div>
+                                                        <div className="text-[11px] text-slate-500 mt-0.5">Ajukan surat izin atau dispensasi rayon</div>
+                                                    </Link>
+                                                </>
+                                            )}
+                                            {isInstruktur && (
+                                                <>
+                                                    <Link href="/instruktur/my-eskul" onClick={() => setActiveHeaderPanel(null)} className="block p-2.5 rounded-xl bg-sky-50/70 hover:bg-sky-50 border border-sky-100">
+                                                        <div className="font-bold text-[#0077b6]">Isi Presensi Pertemuan</div>
+                                                        <div className="text-[11px] text-slate-500 mt-0.5">Buka daftar eskul &amp; sesi terjadwal</div>
+                                                    </Link>
+                                                    <Link href="/instruktur/galeri" onClick={() => setActiveHeaderPanel(null)} className="block p-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-100">
+                                                        <div className="font-bold text-slate-800">Dokumentasi Kegiatan</div>
+                                                        <div className="text-[11px] text-slate-500 mt-0.5">Unggah foto &amp; materi pertemuan</div>
+                                                    </Link>
+                                                </>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {activeHeaderPanel === 'help' && (
+                                        <div className="space-y-2 text-[11px] text-slate-600 leading-relaxed">
+                                            <p><strong className="text-slate-800">1. Pencarian Cepat:</strong> Ketik NIS atau nama siswa di bilah pencarian atas lalu tekan <kbd className="px-1.5 py-0.5 bg-slate-100 rounded border">Enter</kbd>.</p>
+                                            <p><strong className="text-slate-800">2. Presensi &amp; Foto:</strong> Pilih jadwal pertemuan lalu rekam status (Hadir/Sakit/Izin/Alpa/Dispen) dan foto kegiatan.</p>
+                                            <p><strong className="text-slate-800">3. Portal Publik:</strong> Siswa dapat mengecek kehadiran mandiri lewat tombol <em>Portal Siswa</em> tanpa login.</p>
+                                        </div>
+                                    )}
+
+                                    {activeHeaderPanel === 'settings' && (
+                                        <div className="space-y-2.5">
+                                            <div className="p-3 rounded-xl bg-slate-50 border border-slate-100 space-y-1">
+                                                <div className="font-bold text-slate-900">{user.name || 'Pengguna'}</div>
+                                                <div className="text-[11px] text-slate-500">{user.email || '-'}</div>
+                                                <span className="inline-block mt-1 px-2 py-0.5 rounded-md bg-sky-100 text-[#0077b6] font-bold text-[10px]">
+                                                    {roleDisplayName}
+                                                </span>
+                                            </div>
+                                            {isAdmin && (
+                                                <Link
+                                                    href="/admin/users"
+                                                    onClick={() => setActiveHeaderPanel(null)}
+                                                    className="w-full py-2 px-3 rounded-xl bg-[#0077b6] hover:bg-[#005f93] text-white font-bold flex items-center justify-center gap-1.5"
+                                                >
+                                                    <i className="bi bi-people-fill"></i>
+                                                    <span>Kelola Akun &amp; Hak Akses</span>
+                                                </Link>
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             {/* User Profile Pill ("{User} [{Initial}]") */}
                             <div className="flex items-center gap-2 pl-2">
@@ -187,7 +389,7 @@ export default function AuthenticatedLayout({ children, title = 'SIBAS Dashboard
                         {/* 1. Pill Button ("+ Input Presensi Siswa") */}
                         <div className="pt-2">
                             <Link
-                                href={isAdmin ? '/admin/eskul' : isPS ? '/ps/dispensasi' : '/instruktur/my-eskul'}
+                                href={isAdmin ? '/instruktur/my-eskul' : isPS ? '/ps/dispensasi' : '/instruktur/my-eskul'}
                                 className="w-full py-3 px-5 bg-white text-slate-800 hover:bg-sky-50 rounded-full font-black text-xs tracking-wide shadow-md shadow-sky-950/20 hover:shadow-lg transition-all flex items-center justify-center gap-2 transform active:scale-98"
                             >
                                 <i className="bi bi-plus-circle-fill text-sm text-[#0077b6]"></i>
@@ -365,7 +567,7 @@ export default function AuthenticatedLayout({ children, title = 'SIBAS Dashboard
                             {/* Link Rekap */}
                             <div className="pt-1">
                                 <Link
-                                    href="/admin/rekapitulasi"
+                                    href={isAdmin ? '/admin/rekapitulasi' : isPS ? '/ps/laporan' : '/instruktur/rekap'}
                                     className="text-xs font-bold text-white hover:underline flex items-center gap-1.5"
                                 >
                                     <span>Unduh Rekap Excel / PDF</span>

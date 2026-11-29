@@ -19,12 +19,23 @@ class PublicPortalController extends Controller
     {
         // 1. Ekstrakurikuler Data with Instructors & Schedules
         $eskuls = Eskul::with(['instruktur', 'schedules' => function ($q) {
-            $q->orderBy('activity_date', 'asc')->with('sanggaRooms.sangga');
+            $q->orderBy('activity_date', 'asc')
+              ->with('sanggaRooms.sangga')
+              ->withCount([
+                  'attendances',
+                  'attendances as hadir_count' => fn($aq) => $aq->where('status', 'HADIR'),
+              ]);
         }, 'students'])->get();
 
-        // Map rich display metadata for each eskul
-        $eskulsList = $eskuls->map(function ($eskul, $index) {
-            // Category Mapping
+        $typeLabelMap = [
+            'PRAMUKA' => 'Pramuka Wajib',
+            'SENBUD' => 'Seni Budaya',
+            'PRODUKTIF' => 'Bidang Keahlian',
+            'ESKUL' => 'Pengembangan Minat',
+        ];
+
+        // Map display metadata from actual DB records for each eskul
+        $eskulsList = $eskuls->map(function ($eskul) use ($typeLabelMap) {
             $category = match ($eskul->type) {
                 'PRAMUKA' => 'Pramuka',
                 'SENBUD' => 'Seni Budaya',
@@ -36,134 +47,63 @@ class PublicPortalController extends Controller
                 }
             };
 
-            // Badge sub-label
-            $subCategory = match (true) {
-                str_contains(strtolower($eskul->name), 'basket') => 'Prestasi Putra & Putri',
-                str_contains(strtolower($eskul->name), 'tari') => 'Seni Tari Nusantara',
-                str_contains(strtolower($eskul->name), 'robot') => 'IoT & Otomasi',
-                str_contains(strtolower($eskul->name), 'band') => 'Ansambel & Studio',
-                str_contains(strtolower($eskul->name), 'debate') => 'Model UN & Speech',
-                str_contains(strtolower($eskul->name), 'teater') => 'Monolog & Drama',
-                str_contains(strtolower($eskul->name), 'koding') => 'Python & Unity Engine',
-                str_contains(strtolower($eskul->name), 'pramuka') => 'Kepanduan Wajib',
-                str_contains(strtolower($eskul->name), 'futsal') => 'Turnamen Antar Kelas',
-                str_contains(strtolower($eskul->name), 'badminton') => 'Tunggal & Ganda',
-                str_contains(strtolower($eskul->name), 'kir') => 'Riset Ilmiah Remaja',
-                str_contains(strtolower($eskul->name), 'desain') => 'Vector & Motion Art',
-                default => 'Reguler & Prestasi'
-            };
+            $subCategory = $typeLabelMap[$eskul->type] ?? 'Ekstrakurikuler';
 
-            // Days and Times mapping
-            $days = ['Sabtu', 'Jumat', 'Sabtu', 'Kamis', 'Rabu', 'Selasa', 'Senin', 'Sabtu', 'Jumat', 'Rabu', 'Kamis', 'Selasa'];
-            $times = [
-                '08.00 - 10.30 WIB',
-                '13.30 - 16.00 WIB',
-                '09.00 - 11.30 WIB',
-                '15.00 - 17.15 WIB',
-                '15.15 - 17.00 WIB',
-                '15.30 - 17.30 WIB',
-                '15.00 - 17.00 WIB',
-                '14.00 - 16.30 WIB',
-                '15.30 - 17.30 WIB',
-                '15.00 - 17.00 WIB',
-                '15.15 - 17.00 WIB',
-                '15.00 - 17.00 WIB',
-            ];
-            $locations = [
-                ['name' => 'Lapangan Basket Utama', 'sub' => 'Area Outdoor Barat'],
-                ['name' => 'Pendopo Seni & Budaya', 'sub' => 'Gedung Kesenian Lt. 1'],
-                ['name' => 'Lab Komputer 3 (Teknik)', 'sub' => 'Gedung ICT Lt. 2'],
-                ['name' => 'Studio Musik Akustik', 'sub' => 'Gedung Budaya Lt. 2'],
-                ['name' => 'Ruang Audiovisual 1', 'sub' => 'Perpustakaan Lt. 2'],
-                ['name' => 'Aula Teater Mini Lt. 2', 'sub' => 'Sayap Timur'],
-                ['name' => 'Lab Multimedia 1', 'sub' => 'Gedung ICT Lt. 1'],
-                ['name' => 'Lapangan Upacara Utama', 'sub' => 'Plaza Tengah'],
-                ['name' => 'Lapangan Futsal Indoor', 'sub' => 'Gelanggang Olahraga'],
-                ['name' => 'GOR Bulutangkis Gelora', 'sub' => 'Area Hall Olahraga'],
-                ['name' => 'Lab IPA Terpadu', 'sub' => 'Gedung Sains Lt. 1'],
-                ['name' => 'Lab Desain Kreatif', 'sub' => 'Gedung Multimedia Lt. 2'],
-            ];
+            $schedules = $eskul->schedules;
+            $primarySchedule = $schedules->last() ?? $schedules->first();
 
-            // Instructor Subtext/License
-            $instrukturRoles = [
-                'Lisensi B Perbasi',
-                'Pamong Seni Tari',
-                'Mentor Robotika',
-                'Sound Arranger',
-                'Adjudicator NUDC',
-                'Sutradara Pementasan',
-                'Game Programmer',
-                'Pembina Kwarda',
-                'Pelatih Futsal Lisensi AFC',
-                'Pelatih PBSI Regional',
-                'Peneliti Madya LIPI',
-                'Creative Director Studio',
-            ];
+            $day = $primarySchedule
+                ? Carbon::parse($primarySchedule->activity_date)->locale('id')->translatedFormat('l')
+                : 'Belum dijadwalkan';
+            $time = $primarySchedule && $primarySchedule->start_time && $primarySchedule->end_time
+                ? substr((string) $primarySchedule->start_time, 0, 5) . ' - ' . substr((string) $primarySchedule->end_time, 0, 5) . ' WIB'
+                : '-';
+            $locationName = $primarySchedule && $primarySchedule->location
+                ? $primarySchedule->location
+                : 'Belum ditentukan';
 
-            $instrukturName = $eskul->instruktur ? $eskul->instruktur->name : 'Instruktur Utama';
-            // Avatar initials
-            $nameParts = explode(' ', str_replace(['Coach ', 'Ibu ', 'Pak ', 'Kak '], '', $instrukturName));
-            $initials = count($nameParts) >= 2 
+            $instrukturName = $eskul->instruktur ? $eskul->instruktur->name : 'Belum ditetapkan';
+            $nameParts = preg_split('/\s+/', trim(str_replace(['Coach ', 'Ibu ', 'Pak ', 'Kak '], '', $instrukturName)));
+            $initials = count($nameParts) >= 2
                 ? strtoupper(substr($nameParts[0], 0, 1) . substr($nameParts[1], 0, 1))
                 : strtoupper(substr($instrukturName, 0, 2));
 
-            // Weekly attendance calculation for 9 weeks
-            $schedules = $eskul->schedules;
             $weeklyPercentages = [];
-            
-            // Mock realistic standard 9-week matrix matching mockup if DB empty, else calculated
-            $defaultWeeks = [
-                [94, 91, 95, 80, 90, 85, 92, 90, 93],
-                [90, 91, 90, 87, 90, 86, 88, 85, 91],
-                [93, 94, 92, 95, 96, 94, 92, 93, 92],
-                [85, 84, 78, 83, 86, 90, 88, 85, 88],
-                [91, 90, 93, 87, 90, 90, 90, 91, 86],
-                [88, 92, 90, 84, 87, 85, 91, 89, 90],
-                [98, 97, 96, 95, 94, 95, 97, 94, 98],
-                [98, 97, 99, 96, 98, 97, 98, 99, 100],
-                [92, 90, 88, 85, 89, 90, 91, 87, 92],
-                [90, 88, 91, 86, 89, 87, 90, 88, 91],
-                [95, 94, 96, 92, 94, 93, 95, 94, 96],
-                [93, 92, 95, 91, 93, 90, 92, 91, 94],
-            ];
-
-            $weekIndex = $index % count($defaultWeeks);
-            $weeklyPercentages = $defaultWeeks[$weekIndex];
-
-            // If we have actual attendance in DB for schedule, compute:
-            if ($schedules->count() > 0) {
-                foreach ($schedules->take(9) as $sIdx => $sch) {
-                    $totalAtt = Attendance::where('schedule_id', $sch->id)->count();
-                    if ($totalAtt > 0) {
-                        $hadirAtt = Attendance::where('schedule_id', $sch->id)->where('status', 'HADIR')->count();
-                        $pct = round(($hadirAtt / $totalAtt) * 100);
-                        $weeklyPercentages[$sIdx] = $pct;
-                    }
+            $recordedRates = [];
+            foreach ($schedules->take(9) as $sch) {
+                $totalAtt = (int) $sch->attendances_count;
+                if ($totalAtt > 0) {
+                    $pct = (int) round(($sch->hadir_count / $totalAtt) * 100);
+                    $weeklyPercentages[] = $pct;
+                    $recordedRates[] = $pct;
+                } else {
+                    $weeklyPercentages[] = 0;
                 }
             }
 
-            $avgPct = round(array_sum($weeklyPercentages) / count($weeklyPercentages));
-            $predikat = match (true) {
-                $avgPct >= 92 => 'Teladan',
-                $avgPct >= 86 => 'Sangat Baik',
-                default => 'Aktif',
-            };
+            $avgPct = count($recordedRates) > 0 ? (int) round(array_sum($recordedRates) / count($recordedRates)) : 0;
+            $predikat = count($recordedRates) === 0
+                ? 'Belum Ada Data'
+                : match (true) {
+                    $avgPct >= 92 => 'Teladan',
+                    $avgPct >= 86 => 'Sangat Baik',
+                    default => 'Aktif',
+                };
 
             return [
                 'id' => $eskul->id,
-                'no' => $index + 1,
                 'name' => $eskul->name,
                 'type' => $eskul->type,
                 'category' => $category,
                 'sub_category' => $subCategory,
-                'day' => $days[$index % count($days)],
-                'time' => $times[$index % count($times)],
-                'location_name' => $locations[$index % count($locations)]['name'],
-                'location_sub' => $locations[$index % count($locations)]['sub'],
+                'day' => $day,
+                'time' => $time,
+                'location_name' => $locationName,
+                'location_sub' => $eskul->type,
                 'instruktur_name' => $instrukturName,
-                'instruktur_role' => $instrukturRoles[$index % count($instrukturRoles)],
+                'instruktur_role' => 'Instruktur ' . ($typeLabelMap[$eskul->type] ?? 'Eskul'),
                 'instruktur_initials' => $initials,
-                'total_students' => $eskul->students->count() > 0 ? $eskul->students->count() : rand(25, 60),
+                'total_students' => $eskul->students->count(),
                 'weekly_attendance' => $weeklyPercentages,
                 'avg_attendance' => $avgPct,
                 'status_predikat' => $predikat,
@@ -173,7 +113,7 @@ class PublicPortalController extends Controller
                         'week' => 'M' . ($sIdx + 1),
                         'date' => Carbon::parse($s->activity_date)->translatedFormat('d F Y'),
                         'raw_date' => $s->activity_date,
-                        'time' => substr($s->start_time, 0, 5) . ' - ' . substr($s->end_time, 0, 5) . ' WIB',
+                        'time' => substr((string) $s->start_time, 0, 5) . ' - ' . substr((string) $s->end_time, 0, 5) . ' WIB',
                         'location' => $s->location,
                         'material' => $s->material_text,
                         'rooms' => $s->sanggaRooms->map(function ($sr) {
@@ -187,11 +127,10 @@ class PublicPortalController extends Controller
             ];
         });
 
-        // 2. Global Statistics
-        $totalStudents = Student::count() > 0 ? Student::count() : 948;
-        $totalEskuls = 32; // Display target as in mockup
-        $meetingsProgress = "9 / 9";
-        $topEskul = "Pramuka & Koding";
+        // 2. Global Statistics from real DB
+        $totalStudents = Student::count();
+        $totalEskuls = $eskuls->count();
+        $topEskul = $eskulsList->sortByDesc('total_students')->first()['name'] ?? '-';
 
         // 3. Weekly Trend Data (M1 - M9) — computed from real attendance data
         //
@@ -286,6 +225,10 @@ class PublicPortalController extends Controller
         $globalAvg = $totalAttAll > 0
             ? round(($totalHadirAll / $totalAttAll) * 100, 1)
             : 0;
+
+        $recordedSchedulesCount = $allSchedules->where('attendances_count', '>', 0)->count();
+        $totalSchedulesCount = $allSchedules->count();
+        $meetingsProgress = "{$recordedSchedulesCount} / {$totalSchedulesCount} Sesi";
 
         // 4. Room schedules for the upcoming dates
         $upcomingSchedules = Schedule::with(['eskul', 'sanggaRooms.sangga'])

@@ -155,6 +155,7 @@ Route::middleware('auth')->group(function () {
 
         // Laporan Keaktifan Siswa Rayon
         Route::get('/laporan', [PSController::class, 'laporanRayon'])->name('laporan.index');
+        Route::get('/export', [PSController::class, 'exportRayon'])->name('rayon.export');
     });
 
 });
