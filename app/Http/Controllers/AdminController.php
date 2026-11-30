@@ -784,7 +784,16 @@ class AdminController extends Controller
             return $schedule;
         });
 
-        return Inertia::render('Admin/Galeri/Index', compact('schedules'));
+        // Pantau juga sesi yang belum mengunggah foto dokumentasi
+        $pendingSchedules = Schedule::with(['eskul.instruktur'])
+            ->whereNull('photo_url')
+            ->orderBy('activity_date', 'desc')
+            ->take(12)
+            ->get();
+
+        $totalPendingPhotos = Schedule::whereNull('photo_url')->count();
+
+        return Inertia::render('Admin/Galeri/Index', compact('schedules', 'pendingSchedules', 'totalPendingPhotos'));
     }
 
     public function galeriDetail($schedule_id)

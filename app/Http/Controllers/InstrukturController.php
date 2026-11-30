@@ -103,7 +103,9 @@ class InstrukturController extends Controller
             $schedule->update($scheduleUpdates);
         }
 
-        return back()->with('success', 'Presensi siswa dan dokumentasi berhasil disimpan.');
+        return redirect()
+            ->route('instruktur.materi.edit', $schedule->id)
+            ->with('success', 'Presensi siswa berhasil disimpan. Silakan ambil atau unggah foto dokumentasi kegiatan.');
     }
 
     /**

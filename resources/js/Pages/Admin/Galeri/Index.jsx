@@ -2,15 +2,19 @@ import React, { useState } from 'react';
 import { Head, Link, router } from '@inertiajs/react';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
-export default function GaleriIndex({ schedules }) {
+export default function GaleriIndex({ schedules, pendingSchedules = [], totalPendingPhotos = 0 }) {
     const items = schedules?.data || schedules || [];
     const [search, setSearch] = useState('');
+    const [filterType, setFilterType] = useState('ALL');
 
     const filtered = items.filter((s) => {
+        const matchType = filterType === 'ALL' || (s.eskul?.type || 'ESKUL') === filterType;
+        if (!matchType) return false;
         if (!search) return true;
         const q = search.toLowerCase();
         return (
             (s.eskul?.name || '').toLowerCase().includes(q) ||
+            (s.eskul?.instruktur?.name || '').toLowerCase().includes(q) ||
             (s.material_text || '').toLowerCase().includes(q) ||
             (s.location || '').toLowerCase().includes(q)
         );
@@ -26,14 +30,14 @@ export default function GaleriIndex({ schedules }) {
                     <div>
                         <h2 className="text-xl font-black text-slate-900 flex items-center gap-2">
                             <i className="bi bi-images text-sky-600"></i>
-                            Galeri Foto Kegiatan
+                            Galeri &amp; Pemantauan Dokumentasi Kegiatan
                         </h2>
-                        <p className="text-xs text-slate-500">Dokumentasi visual kegiatan eskul & senbud. Klik card untuk melihat rekap absensi.</p>
+                        <p className="text-xs text-slate-500">Pantau foto dokumentasi yang diunggah instruktur/pembina. Klik card untuk melihat detail &amp; rekap absensi.</p>
                     </div>
                     <div className="relative">
                         <input
                             type="text"
-                            placeholder="Cari eskul / materi..."
+                            placeholder="Cari eskul / instruktur / materi..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             className="pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/20 w-64"
@@ -41,6 +45,72 @@ export default function GaleriIndex({ schedules }) {
                         <i className="bi bi-search absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
                     </div>
                 </div>
+
+                {/* Filter Kategori */}
+                <div className="flex flex-wrap items-center gap-2">
+                    {[
+                        { key: 'ALL', label: 'Semua Kategori' },
+                        { key: 'PRAMUKA', label: 'Pramuka' },
+                        { key: 'ESKUL', label: 'Eskul Umum' },
+                        { key: 'SENBUD', label: 'Seni Budaya' },
+                        { key: 'PRODUKTIF', label: 'Produktif' },
+                    ].map((tab) => (
+                        <button
+                            key={tab.key}
+                            type="button"
+                            onClick={() => setFilterType(tab.key)}
+                            className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                                filterType === tab.key
+                                    ? 'bg-[#0077b6] text-white shadow-xs'
+                                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                            }`}
+                        >
+                            {tab.label}
+                        </button>
+                    ))}
+                </div>
+
+                {/* Monitoring Sesi Belum Unggah Foto */}
+                {totalPendingPhotos > 0 && (
+                    <div className="bg-amber-50/80 border border-amber-200 rounded-3xl p-5 shadow-xs space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                                <div className="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center text-sm shrink-0">
+                                    <i className="bi bi-exclamation-circle-fill"></i>
+                                </div>
+                                <div>
+                                    <h3 className="text-xs font-black text-amber-950 uppercase tracking-wider">
+                                        Pemantauan: {totalPendingPhotos} Sesi Belum Ada Foto Dokumentasi
+                                    </h3>
+                                    <p className="text-[11px] text-amber-800 font-medium">
+                                        Instruktur belum mengunggah foto kegiatan pada jadwal berikut.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                            {pendingSchedules.slice(0, 6).map((sch) => (
+                                <div
+                                    key={sch.id}
+                                    className="p-3 bg-white rounded-2xl border border-amber-200/80 flex items-center justify-between gap-2 text-xs"
+                                >
+                                    <div className="min-w-0">
+                                        <div className="font-extrabold text-slate-800 truncate">{sch.eskul?.name}</div>
+                                        <div className="text-[10px] text-slate-500 truncate">
+                                            {sch.activity_date} • {sch.eskul?.instruktur?.name || 'Belum ada instruktur'}
+                                        </div>
+                                    </div>
+                                    <Link
+                                        href={`/instruktur/jadwal/materi/${sch.id}`}
+                                        className="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-[10px] font-bold shrink-0 transition-colors"
+                                    >
+                                        Unggah
+                                    </Link>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
 
                 {/* Card Grid */}
                 {filtered.length === 0 ? (
@@ -92,6 +162,10 @@ export default function GaleriIndex({ schedules }) {
                                         <h3 className="font-black text-sm text-slate-900 leading-tight group-hover:text-sky-700 transition-colors">
                                             {schedule.eskul?.name || 'Kegiatan Eskul'}
                                         </h3>
+                                        <div className="text-[11px] text-sky-700 font-bold flex items-center gap-1">
+                                            <i className="bi bi-person-badge"></i>
+                                            <span>{schedule.eskul?.instruktur?.name || 'Instruktur'}</span>
+                                        </div>
                                         <p className="text-[11px] text-slate-500 font-medium line-clamp-2">
                                             {schedule.material_text || 'Dokumentasi kegiatan'}
                                         </p>

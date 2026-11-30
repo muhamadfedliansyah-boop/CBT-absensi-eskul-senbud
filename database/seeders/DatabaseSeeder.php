@@ -166,6 +166,8 @@ class DatabaseSeeder extends Seeder
         $produktifChoices = [10, 11, 12, 13]; // PRODUKTIF
 
         foreach ($studentsData as $idx => $s) {
+            // Pramuka Wajib (ID 1)
+            $studentEskuls[] = ['student_id' => $s['id'], 'eskul_id' => 1];
             // 1 Eskul Umum
             $studentEskuls[] = ['student_id' => $s['id'], 'eskul_id' => $umumChoices[$idx % count($umumChoices)]];
             // 1 Seni Budaya

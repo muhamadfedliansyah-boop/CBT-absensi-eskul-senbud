@@ -106,20 +106,51 @@ export default function PageLoadingOverlay() {
                 opacity: exiting ? 0 : 1,
             }}
         >
-            <div className="flex flex-col items-center gap-5 select-none p-7 sm:p-8 rounded-3xl bg-white/75 backdrop-blur-md shadow-2xl shadow-sky-950/10 border border-white/80">
+            <div className="flex flex-col items-center gap-5 select-none p-7 sm:p-8 rounded-3xl bg-white/80 backdrop-blur-md shadow-2xl shadow-sky-950/10 border border-white/90">
 
-                {/* ── Spinner lingkaran ── */}
-                <div
-                    className="page-loading-spinner"
-                    style={{
-                        width: '62px',
-                        height: '62px',
-                        borderRadius: '50%',
-                        border: '4px solid #e2e8f0',
-                        borderTopColor: '#0077b6',
-                        animation: 'sibas-spin 0.75s linear infinite',
-                    }}
-                />
+                {/* ── Animasi Kartu Keluar-Masuk / Gesek-Gesek (Card Shuffle Stack) ── */}
+                <div className="relative w-28 h-20 flex items-center justify-center">
+                    {/* Kartu 3 (Belakang) */}
+                    <div
+                        className="sibas-card sibas-card-3 absolute w-16 h-20 rounded-2xl border border-sky-200 bg-sky-100 shadow-md flex flex-col justify-between p-2"
+                    >
+                        <div className="w-4 h-4 rounded-md bg-sky-300/70" />
+                        <div className="space-y-1">
+                            <div className="h-1.5 w-10 rounded-full bg-sky-300/70" />
+                            <div className="h-1.5 w-7 rounded-full bg-sky-200" />
+                        </div>
+                    </div>
+
+                    {/* Kartu 2 (Tengah) */}
+                    <div
+                        className="sibas-card sibas-card-2 absolute w-16 h-20 rounded-2xl border border-sky-300 bg-gradient-to-br from-sky-400 to-blue-500 shadow-lg flex flex-col justify-between p-2"
+                    >
+                        <div className="flex items-center justify-between">
+                            <div className="w-4 h-4 rounded-md bg-white/30" />
+                            <div className="w-2 h-2 rounded-full bg-white/60" />
+                        </div>
+                        <div className="space-y-1">
+                            <div className="h-1.5 w-10 rounded-full bg-white/50" />
+                            <div className="h-1.5 w-6 rounded-full bg-white/30" />
+                        </div>
+                    </div>
+
+                    {/* Kartu 1 (Depan — aktif digesek keluar-masuk) */}
+                    <div
+                        className="sibas-card sibas-card-1 absolute w-16 h-20 rounded-2xl border border-sky-400/60 bg-gradient-to-br from-[#0077b6] to-[#023e8a] shadow-xl flex flex-col justify-between p-2 text-white"
+                    >
+                        <div className="flex items-center justify-between">
+                            <div className="w-5 h-5 rounded-lg bg-white/20 flex items-center justify-center text-[10px]">
+                                <i className="bi bi-folder-fill"></i>
+                            </div>
+                            <div className="w-2 h-2 rounded-full bg-emerald-300" />
+                        </div>
+                        <div className="space-y-1">
+                            <div className="h-1.5 w-10 rounded-full bg-white/80" />
+                            <div className="h-1.5 w-7 rounded-full bg-sky-200/70" />
+                        </div>
+                    </div>
+                </div>
 
                 {/* ── Teks Loading ── */}
                 <div className="text-center space-y-1">
@@ -127,7 +158,7 @@ export default function PageLoadingOverlay() {
                         Loading...
                     </p>
                     <p className="text-slate-400 text-xs font-medium">
-                        Please wait a moment
+                        Menyiapkan halaman...
                     </p>
                 </div>
 
@@ -149,10 +180,53 @@ export default function PageLoadingOverlay() {
                 </div>
             </div>
 
-            {/* ── Keyframe animasi spin (inline) ── */}
+            {/* ── Keyframe animasi kartu keluar-masuk / gesek-gesek ── */}
             <style>{`
-                @keyframes sibas-spin {
-                    to { transform: rotate(360deg); }
+                .sibas-card {
+                    will-change: transform, opacity, z-index;
+                }
+                .sibas-card-1 {
+                    animation: sibas-swipe-cycle 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+                }
+                .sibas-card-2 {
+                    animation: sibas-swipe-cycle 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+                    animation-delay: -0.5s;
+                }
+                .sibas-card-3 {
+                    animation: sibas-swipe-cycle 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+                    animation-delay: -1.0s;
+                }
+                @keyframes sibas-swipe-cycle {
+                    0% {
+                        transform: translateX(0px) translateY(0px) rotate(0deg) scale(1);
+                        z-index: 30;
+                        opacity: 1;
+                    }
+                    28% {
+                        transform: translateX(38px) translateY(-6px) rotate(14deg) scale(0.96);
+                        z-index: 30;
+                        opacity: 0.95;
+                    }
+                    42% {
+                        transform: translateX(18px) translateY(3px) rotate(6deg) scale(0.88);
+                        z-index: 10;
+                        opacity: 0.85;
+                    }
+                    66% {
+                        transform: translateX(-14px) translateY(4px) rotate(-8deg) scale(0.88);
+                        z-index: 10;
+                        opacity: 0.9;
+                    }
+                    85% {
+                        transform: translateX(-7px) translateY(2px) rotate(-4deg) scale(0.94);
+                        z-index: 20;
+                        opacity: 0.95;
+                    }
+                    100% {
+                        transform: translateX(0px) translateY(0px) rotate(0deg) scale(1);
+                        z-index: 30;
+                        opacity: 1;
+                    }
                 }
             `}</style>
         </div>

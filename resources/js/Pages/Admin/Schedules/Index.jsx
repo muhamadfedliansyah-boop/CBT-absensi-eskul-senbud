@@ -123,21 +123,23 @@ export default function SchedulesIndex({ schedules = [], eskuls = [] }) {
             <div className="space-y-6">
 
                 {/* Header Banner */}
-                <div className="bg-gradient-to-r from-[#0077b6] via-[#005f9e] to-[#004e7c] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-sky-950/10 relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
-                    <div className="space-y-2 relative z-10 max-w-2xl">
+                <div className="bg-gradient-to-r from-[#0077b6] via-[#005f9e] to-[#004e7c] rounded-3xl p-6 sm:p-8 text-white shadow-xl shadow-sky-950/10 relative overflow-hidden flex flex-col xl:flex-row xl:items-center justify-between gap-5">
+                    <div className="space-y-2 relative z-10 flex-1 min-w-0 max-w-2xl">
                         <div className="inline-flex items-center gap-2 px-3 py-1 bg-white/15 rounded-lg text-xs font-bold text-sky-100 backdrop-blur-md">
                             <i className="bi bi-calendar-check-fill"></i>
-                            <span>Administrasi Jadwal & Alokasi Ruangan</span>
+                            <span>Administrasi Jadwal &amp; Alokasi Ruangan</span>
                         </div>
                         <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
-                            Jadwal Pertemuan Ekskul & Senbud
+                            Jadwal Pertemuan Ekskul &amp; Senbud
                         </h2>
                         <p className="text-xs sm:text-sm text-sky-100/90 leading-relaxed font-medium">
-                            Atur jadwal kegiatan mingguan untuk setiap cabang eskul atau seni budaya. Jadwal yang ditambahkan di sini akan **otomatis masuk ke Dashboard akun Instruktur pengampu** agar dapat diabsenkan.
+                            Atur jadwal kegiatan mingguan untuk setiap cabang eskul atau seni budaya. Jadwal yang ditambahkan di sini akan{' '}
+                            <strong className="text-white font-bold">otomatis masuk ke Dashboard akun Instruktur pengampu</strong>{' '}
+                            agar dapat diabsenkan.
                         </p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2.5 shrink-0 relative z-10">
+                    <div className="flex flex-wrap items-center gap-2.5 xl:justify-end relative z-10 shrink-0">
                         {/* Hidden File Input for Import */}
                         <input
                             type="file"
