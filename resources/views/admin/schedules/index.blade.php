@@ -33,11 +33,11 @@
 
                 <form id="importSchedulesForm" method="POST" action="/admin/import/schedules" enctype="multipart/form-data" class="inline">
                     @csrf
-                    <input type="file" id="importScheduleFile" name="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="if(this.files.length) document.getElementById('importSchedulesForm').submit();" />
-                    <button type="button" onclick="document.getElementById('importScheduleFile').click()" class="px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-extrabold shadow-md shadow-emerald-950/20 transition-all flex items-center gap-1.5">
+                    <input type="file" id="importScheduleFile" name="file" accept=".xlsx,.xls,.csv" class="sr-only" onchange="if(this.files.length) document.getElementById('importSchedulesForm').submit();" />
+                    <label for="importScheduleFile" class="cursor-pointer px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-extrabold shadow-md shadow-emerald-950/20 transition-all flex items-center gap-1.5">
                         <i class="bi bi-file-earmark-spreadsheet-fill"></i>
                         <span>Import Excel / Spreadsheet</span>
-                    </button>
+                    </label>
                 </form>
 
                 <button type="button" onclick="exportSchedules()" class="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold backdrop-blur-xs transition-all flex items-center gap-1.5">

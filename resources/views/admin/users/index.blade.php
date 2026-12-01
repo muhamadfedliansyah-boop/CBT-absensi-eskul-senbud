@@ -13,13 +13,13 @@
             <p class="text-xs text-slate-500">Kelola akun admin, verifikasi instruktur baru, dan pembimbing siswa.</p>
         </div>
         <div class="flex items-center gap-2">
-            <form id="users-import-form" method="POST" action="/admin/import/users" enctype="multipart/form-data" class="hidden">
+            <form id="users-import-form" method="POST" action="/admin/import/users" enctype="multipart/form-data" class="inline">
                 @csrf
-                <input type="file" id="users-import-file" name="file" accept=".xlsx,.xls,.csv" onchange="if(this.files.length) document.getElementById('users-import-form').submit();" />
+                <input type="file" id="users-import-file" name="file" accept=".xlsx,.xls,.csv" class="sr-only" onchange="if(this.files.length) document.getElementById('users-import-form').submit();" />
+                <label for="users-import-file" class="cursor-pointer px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0">
+                    <i class="bi bi-file-earmark-spreadsheet"></i><span>Import Excel / Spreadsheet</span>
+                </label>
             </form>
-            <button type="button" onclick="document.getElementById('users-import-file').click()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0">
-                <i class="bi bi-file-earmark-spreadsheet"></i><span>Import Excel / Spreadsheet</span>
-            </button>
             <button type="button" onclick="openUserModal('user-create-modal')" class="px-4 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0 active:scale-95">
                 <i class="bi bi-person-plus-fill"></i><span>Tambah Pengguna</span>
             </button>
