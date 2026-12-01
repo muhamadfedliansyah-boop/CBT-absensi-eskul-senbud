@@ -5,7 +5,6 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckRole
@@ -44,7 +43,7 @@ class CheckRole
             ], 403);
         }
 
-        // Redirect to custom Inertia Forbidden page with context
+        // Redirect to custom Blade Forbidden page with context
         $userRoleName = $user->role ? $user->role->name : 'Tidak Diketahui';
 
         // Map the allowed role aliases to friendly names
@@ -61,11 +60,11 @@ class CheckRole
 
         $requiredRoleLabels = collect($roles)->map(fn($r) => $roleLabels[$r] ?? ucfirst($r))->all();
 
-        return Inertia::render('Errors/Forbidden', [
+        return response()->view('errors.403', [
             'userRole'      => $userRoleName,
             'requiredRoles' => $requiredRoleLabels,
             'attemptedUrl'  => $request->path(),
             'dashboardUrl'  => '/dashboard',
-        ])->toResponse($request)->setStatusCode(403);
+        ], 403);
     }
 }

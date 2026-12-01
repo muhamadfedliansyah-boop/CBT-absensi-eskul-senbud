@@ -11,7 +11,6 @@ use App\Models\Schedule;
 use App\Models\Student;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 
 class PublicPortalController extends Controller
 {
@@ -236,7 +235,7 @@ class PublicPortalController extends Controller
             ->take(15)
             ->get();
 
-        return Inertia::render('Welcome', compact(
+        return view('welcome', compact(
             'eskulsList',
             'globalAvg',
             'totalStudents',

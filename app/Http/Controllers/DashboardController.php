@@ -11,7 +11,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
@@ -61,7 +60,7 @@ class DashboardController extends Controller
             $eskuls = Eskul::select('id', 'name', 'type')->get();
             $schedulesList = Schedule::with(['eskul.instruktur', 'attendances'])->orderBy('activity_date', 'desc')->take(10)->get();
 
-            return Inertia::render('Dashboard/Admin', [
+            return view('dashboard.admin', [
                 'totalStudents' => $totalStudents,
                 'totalEskuls' => $totalEskuls,
                 'totalSchedules' => $totalSchedules,
@@ -125,7 +124,7 @@ class DashboardController extends Controller
                 ];
             });
 
-            return Inertia::render('Dashboard/Instruktur', [
+            return view('dashboard.instruktur', [
                 'myEskuls' => $myEskuls,
                 'mySchedules' => $mySchedules,
                 'totalEskulsCount' => $myEskuls->count(),
@@ -225,7 +224,7 @@ class DashboardController extends Controller
             $semesterLabel = ($isGenap ? 'Semester Genap ' : 'Semester Ganjil ')
                 . substr((string) $startYear, -2) . '/' . substr((string) ($startYear + 1), -2);
 
-            return Inertia::render('Dashboard/PS', [
+            return view('dashboard.ps', [
                 'myRayons' => $myRayons,
                 'totalStudents' => $totalRayonStudents,
                 'attendanceRate' => $attendanceRate,
@@ -252,6 +251,6 @@ class DashboardController extends Controller
             ]);
         }
 
-        return Inertia::render('Dashboard/Index', compact('user'));
+        return view('dashboard.admin', compact('user'));
     }
 }

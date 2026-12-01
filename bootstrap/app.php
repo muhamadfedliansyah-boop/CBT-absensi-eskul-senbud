@@ -4,7 +4,6 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Inertia\Inertia;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -14,9 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [
-            \App\Http\Middleware\HandleInertiaRequests::class,
-        ]);
+        // Full Blade setup (Inertia middleware removed)
 
         $middleware->validateCsrfTokens(except: [
             'api/*',
@@ -33,26 +30,26 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        // Handle 403 Forbidden — render halaman Inertia khusus
+        // Handle 403 Forbidden — render halaman Blade khusus
         $exceptions->render(function (HttpException $e, Request $request) {
             if ($e->getStatusCode() === 403 && !$request->expectsJson() && !$request->is('api/*')) {
                 $message = $e->getMessage() ?: 'Anda tidak memiliki izin untuk mengakses halaman ini.';
 
-                return Inertia::render('Errors/Forbidden', [
+                return response()->view('errors.403', [
                     'userRole'      => $request->user()?->role?->name ?? 'Tidak Diketahui',
                     'requiredRoles' => [],
                     'attemptedUrl'  => $request->path(),
                     'dashboardUrl'  => '/dashboard',
                     'message'       => $message,
-                ])->toResponse($request)->setStatusCode(403);
+                ], 403);
             }
 
-            // Handle 404 Not Found — render halaman Inertia khusus
+            // Handle 404 Not Found — render halaman Blade khusus
             if ($e->getStatusCode() === 404 && !$request->expectsJson() && !$request->is('api/*')) {
-                return Inertia::render('Errors/NotFound', [
+                return response()->view('errors.404', [
                     'attemptedUrl' => $request->path(),
                     'dashboardUrl' => '/dashboard',
-                ])->toResponse($request)->setStatusCode(404);
+                ], 404);
             }
         });
     })->create();

@@ -23,7 +23,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
-use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
 
 class AdminController extends Controller
@@ -33,9 +32,9 @@ class AdminController extends Controller
     // =========================================================
     public function eskulIndex()
     {
-        $eskuls = Eskul::with('instruktur')->withCount('students')->get();
+        $eskuls = Eskul::with('instruktur')->withCount('students')->paginate(10)->withQueryString();
         $instructors = User::whereHas('role', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ['%instruktur%']))->orderBy('name')->get();
-        return Inertia::render('Admin/Eskul/Index', compact('eskuls', 'instructors'));
+        return view('admin.eskul.index', compact('eskuls', 'instructors'));
     }
 
     public function eskulStore(Request $request)
@@ -103,7 +102,7 @@ class AdminController extends Controller
             $query->where('rayon_id', $rayonId);
         }
 
-        $students = $query->paginate(20)->withQueryString();
+        $students = $query->paginate(10)->withQueryString();
         $rayons = Rayon::all();
         $eskuls = Eskul::with('instruktur')->get();
 
@@ -164,7 +163,7 @@ class AdminController extends Controller
         $gformSpreadsheetUrl = Cache::get('gform_spreadsheet_url', '');
         $search = $search ?? '';
 
-        return Inertia::render('Admin/Students/Index', compact('students', 'rayons', 'eskuls', 'eskulOptions', 'senbudOptions', 'produktifOptions', 'clashCount', 'gformSpreadsheetUrl', 'search'));
+        return view('admin.students.index', compact('students', 'rayons', 'eskuls', 'eskulOptions', 'senbudOptions', 'produktifOptions', 'clashCount', 'gformSpreadsheetUrl', 'search'));
     }
 
     public function studentStore(Request $request)
@@ -253,9 +252,9 @@ class AdminController extends Controller
     // =========================================================
     public function rayonIndex()
     {
-        $rayons = Rayon::with(['pembimbingSiswa', 'students'])->get();
+        $rayons = Rayon::with(['pembimbingSiswa', 'students'])->paginate(10)->withQueryString();
         $psUsers = User::whereHas('role', fn($q) => $q->where('name', 'like', '%ps%')->orWhere('name', 'like', '%pembimbing%'))->get();
-        return Inertia::render('Admin/Rayons/Index', compact('rayons', 'psUsers'));
+        return view('admin.rayons.index', compact('rayons', 'psUsers'));
     }
 
     public function rayonStore(Request $request)
@@ -291,9 +290,9 @@ class AdminController extends Controller
     // =========================================================
     public function userIndex()
     {
-        $users = User::with('role')->paginate(15);
+        $users = User::with('role')->paginate(10)->withQueryString();
         $roles = Role::all();
-        return Inertia::render('Admin/Users/Index', compact('users', 'roles'));
+        return view('admin.users.index', compact('users', 'roles'));
     }
 
     public function userStore(Request $request)
@@ -355,9 +354,10 @@ class AdminController extends Controller
         $instructors = User::whereHas('role', fn($q) => $q->whereRaw('LOWER(name) LIKE ?', ['%instruktur%']))
             ->with(['role', 'eskuls'])
             ->orderBy('name')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
 
-        return Inertia::render('Admin/Instructors/Index', compact('instructors'));
+        return view('admin.instructors.index', compact('instructors'));
     }
 
     public function instructorStore(Request $request)
@@ -441,11 +441,15 @@ class AdminController extends Controller
     // =========================================================
     public function scheduleIndex()
     {
+        $totalSchedules = Schedule::count();
+        $eskulCount = Schedule::whereHas('eskul', fn($q) => $q->where('type', 'ESKUL'))->count();
+        $senbudCount = Schedule::whereHas('eskul', fn($q) => $q->where('type', 'SENBUD'))->count();
         $schedules = Schedule::with(['eskul.instruktur', 'attendances', 'sanggaRooms.sangga'])
             ->orderBy('activity_date', 'desc')
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
         $eskuls = Eskul::with(['instruktur'])->withCount('students')->get();
-        return Inertia::render('Admin/Schedules/Index', compact('schedules', 'eskuls'));
+        return view('admin.schedules.index', compact('schedules', 'eskuls', 'totalSchedules', 'eskulCount', 'senbudCount'));
     }
 
     public function scheduleStore(Request $request)
@@ -491,12 +495,12 @@ class AdminController extends Controller
     // =========================================================
     public function rekapitulasiIndex()
     {
-        $eskuls = Eskul::with('instruktur')->withCount('students')->get();
+        $eskuls = Eskul::with('instruktur')->withCount('students')->paginate(10)->withQueryString();
         $totalPresensi = Attendance::count();
         $hadirCount = Attendance::where('status', 'HADIR')->count();
         $globalAttendance = $totalPresensi > 0 ? round(($hadirCount / $totalPresensi) * 100, 1) : 0;
 
-        return Inertia::render('Admin/Rekap/Index', compact('eskuls', 'totalPresensi', 'hadirCount', 'globalAttendance'));
+        return view('admin.rekap.index', compact('eskuls', 'totalPresensi', 'hadirCount', 'globalAttendance'));
     }
 
     // =========================================================
@@ -766,7 +770,8 @@ class AdminController extends Controller
         $schedules = Schedule::with(['eskul.instruktur', 'attendances'])
             ->whereNotNull('photo_url')
             ->orderBy('activity_date', 'desc')
-            ->paginate(12);
+            ->paginate(10)
+            ->withQueryString();
 
         // Enrich each schedule with attendance summary
         $schedules->getCollection()->transform(function ($schedule) {
@@ -793,7 +798,7 @@ class AdminController extends Controller
 
         $totalPendingPhotos = Schedule::whereNull('photo_url')->count();
 
-        return Inertia::render('Admin/Galeri/Index', compact('schedules', 'pendingSchedules', 'totalPendingPhotos'));
+        return view('admin.galeri.index', compact('schedules', 'pendingSchedules', 'totalPendingPhotos'));
     }
 
     public function galeriDetail($schedule_id)
@@ -818,7 +823,7 @@ class AdminController extends Controller
             'percentage' => $total > 0 ? round(($hadir / $total) * 100) : 0,
         ];
 
-        return Inertia::render('Admin/Galeri/Detail', compact('schedule', 'summary'));
+        return view('admin.galeri.detail', compact('schedule', 'summary'));
     }
 
     // =========================================================
@@ -891,6 +896,17 @@ class AdminController extends Controller
         $totalClashes = count($clashes);
         $uniqueStudents = collect($clashes)->pluck('student_id')->unique()->count();
 
-        return Inertia::render('Admin/Clash/Index', compact('clashes', 'totalClashes', 'uniqueStudents'));
+        $perPage = 10;
+        $currentPage = \Illuminate\Pagination\LengthAwarePaginator::resolveCurrentPage();
+        $clashCollection = collect($clashes);
+        $clashes = new \Illuminate\Pagination\LengthAwarePaginator(
+            $clashCollection->slice(($currentPage - 1) * $perPage, $perPage)->values(),
+            $clashCollection->count(),
+            $perPage,
+            $currentPage,
+            ['path' => request()->url(), 'query' => request()->query()]
+        );
+
+        return view('admin.clash.index', compact('clashes', 'totalClashes', 'uniqueStudents'));
     }
 }

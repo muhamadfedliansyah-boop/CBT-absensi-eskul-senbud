@@ -9,7 +9,6 @@ use App\Models\Schedule;
 use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Inertia\Inertia;
 use Maatwebsite\Excel\Facades\Excel;
 
 class PSController extends Controller
@@ -40,11 +39,11 @@ class PSController extends Controller
             });
         }
 
-        $students = $query->paginate(20)->withQueryString();
+        $students = $query->paginate(10)->withQueryString();
         $rayons   = $user->isAdmin() ? Rayon::all() : $user->rayons;
         $search   = $request->get('search', '');
 
-        return Inertia::render('PS/Rayon', compact('students', 'rayons', 'search'));
+        return view('ps.rayon', compact('students', 'rayons', 'search'));
     }
 
     /**
@@ -68,9 +67,10 @@ class PSController extends Controller
             ->whereIn('status', ['DISPEN', 'IZIN', 'SAKIT'])
             ->with(['student.rayon', 'schedule.eskul', 'dispensasiBy'])
             ->latest('id')
-            ->paginate(15);
+            ->paginate(10)
+            ->withQueryString();
 
-        return Inertia::render('PS/Dispensasi', compact('dispensasiList', 'students', 'schedules'));
+        return view('ps.dispensasi', compact('dispensasiList', 'students', 'schedules'));
     }
 
     /**
@@ -115,7 +115,7 @@ class PSController extends Controller
         }
         $rayons = $rayonQuery->get();
 
-        return Inertia::render('PS/Laporan', compact('rayons'));
+        return view('ps.laporan', compact('rayons'));
     }
 
     /**

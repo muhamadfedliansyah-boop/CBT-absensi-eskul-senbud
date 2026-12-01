@@ -10,7 +10,6 @@ use App\Models\Schedule;
 use App\Models\Student;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Inertia\Inertia;
 
 class InstrukturController extends Controller
 {
@@ -30,7 +29,7 @@ class InstrukturController extends Controller
 
         $myEskuls = $query->get();
 
-        return Inertia::render('Instruktur/MyEskul', compact('myEskuls'));
+        return view('instruktur.my-eskul', compact('myEskuls'));
     }
 
     /**
@@ -49,7 +48,7 @@ class InstrukturController extends Controller
         $students = $schedule->eskul->students;
         $attendances = $schedule->attendances->keyBy('student_id');
 
-        return Inertia::render('Instruktur/Presensi', compact('schedule', 'students', 'attendances'));
+        return view('instruktur.presensi', compact('schedule', 'students', 'attendances'));
     }
 
     /**
@@ -139,7 +138,7 @@ class InstrukturController extends Controller
         $photosList = $allSchedules->whereNotNull('photo_url')->values();
         $pendingPhotos = $allSchedules->whereNull('photo_url')->values();
 
-        return Inertia::render('Instruktur/Galeri', [
+        return view('instruktur.galeri', [
             'myEskuls' => $myEskuls,
             'selectedEskulId' => $selectedEskulId,
             'photosList' => $photosList,
@@ -236,7 +235,7 @@ class InstrukturController extends Controller
                 : 0;
         }
 
-        return Inertia::render('Instruktur/Rekap', [
+        return view('instruktur.rekap', [
             'myEskuls' => $myEskuls,
             'activeEskul' => $activeEskul,
             'schedules' => $eskulSchedules,
@@ -256,7 +255,7 @@ class InstrukturController extends Controller
             abort(403, 'Akses Ditolak. Anda hanya dapat mengubah materi pada eskul yang Anda ajar.');
         }
 
-        return Inertia::render('Instruktur/Materi', compact('schedule'));
+        return view('instruktur.materi', compact('schedule'));
     }
 
     /**
@@ -302,7 +301,7 @@ class InstrukturController extends Controller
             abort(403, 'Akses Ditolak. Anda hanya dapat mengelola sangga pada eskul yang Anda ajar.');
         }
 
-        return Inertia::render('Instruktur/Sangga', compact('eskul'));
+        return view('instruktur.sangga', compact('eskul'));
     }
 
     /**
