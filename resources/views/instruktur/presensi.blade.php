@@ -178,6 +178,17 @@
                                 <td class="py-3">
                                     <div class="font-extrabold text-slate-900">{{ $st->name }}</div>
                                     <div class="text-[10px] text-slate-400 font-mono">NIS: {{ $st->nis }}</div>
+                                    @if(!empty($existing?->initial_status))
+                                        <div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[9px] font-extrabold {{ $existing->is_overridden ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-sky-50 text-sky-700 border border-sky-200' }}">
+                                            <i class="bi bi-shield-check"></i>
+                                            <span>
+                                                Patokan Kesiswaan: {{ $existing->initial_status }}
+                                                @if($existing->is_overridden && $curStatus !== $existing->initial_status)
+                                                    → Diganti {{ $curStatus }}
+                                                @endif
+                                            </span>
+                                        </div>
+                                    @endif
                                 </td>
                                 <td class="py-3 text-slate-600 font-medium">{{ $st->rayon->name ?? '-' }}</td>
                                 <td class="py-3">

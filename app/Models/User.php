@@ -22,9 +22,10 @@ class User extends Authenticatable
         'email',
         'password',
         'role_id',
+        'pegawai_id',
     ];
 
-    protected $with = ['role'];
+    protected $with = ['role', 'pegawai.role'];
 
     protected $hidden = [
         'password',
@@ -45,6 +46,16 @@ class User extends Authenticatable
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class, 'role_id');
+    }
+
+    public function pegawai(): BelongsTo
+    {
+        return $this->belongsTo(Pegawai::class, 'pegawai_id');
+    }
+
+    public function getEffectiveRole(): ?Role
+    {
+        return $this->pegawai?->role ?? $this->role;
     }
 
     /**
@@ -85,11 +96,12 @@ class User extends Authenticatable
      */
     public function hasRole(string|array $roles): bool
     {
-        if (!$this->role) {
+        $effectiveRole = $this->getEffectiveRole();
+        if (!$effectiveRole) {
             return false;
         }
 
-        $userRole = strtolower(trim($this->role->name));
+        $userRole = strtolower(trim($effectiveRole->name));
 
         $targetRoles = [];
         $rawList = is_array($roles) ? $roles : explode(',', (string) $roles);
@@ -123,5 +135,10 @@ class User extends Authenticatable
     public function isPS(): bool
     {
         return $this->hasRole(['ps', 'pembimbing', 'guru', 'laboran']);
+    }
+
+    public function isKesiswaan(): bool
+    {
+        return $this->hasRole(['kesiswaan']);
     }
 }

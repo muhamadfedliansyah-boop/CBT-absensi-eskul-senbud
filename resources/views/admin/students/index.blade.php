@@ -6,11 +6,12 @@
 @php
     $safeRayons = collect($rayons ?? []);
     $safeEskuls = collect($eskuls ?? []);
-    $eskulOptions = $safeEskuls->where('type', 'ESKUL')->values();
-    $senbudOptions = $safeEskuls->where('type', 'SENBUD')->values();
-    $produktifOptions = $safeEskuls->where('type', 'ESKUL_PRODUKTIF')->values();
+    $eskulOptions = isset($eskulOptions) ? collect($eskulOptions) : $safeEskuls->whereIn('type', ['ESKUL', 'PRAMUKA'])->values();
+    $senbudOptions = isset($senbudOptions) ? collect($senbudOptions) : $safeEskuls->where('type', 'SENBUD')->values();
+    $produktifOptions = isset($produktifOptions) ? collect($produktifOptions) : $safeEskuls->where('type', 'PRODUKTIF')->values();
     $safeStudents = $students instanceof \Illuminate\Pagination\AbstractPaginator ? $students->items() : collect($students ?? []);
-    $clashCount = count($clashes ?? []);
+    $clashedIds = $clashedStudentIds ?? [];
+    $clashCount = $clashCount ?? count($clashedIds);
 @endphp
 
 <div class="space-y-6">
@@ -64,7 +65,7 @@
                 </div>
             </div>
             <a
-                href="/admin/clash"
+                href="/admin/clash-detection"
                 class="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shrink-0 transition-all text-center"
             >
                 Periksa Bentrok
@@ -125,18 +126,18 @@
                 <tbody class="divide-y divide-slate-100 text-xs">
                     @forelse($safeStudents as $student)
                         @php
-                            $eskulNames = $student->eskuls ? $student->eskuls->where('type', 'ESKUL')->pluck('name') : collect();
+                            $eskulNames = $student->eskuls ? $student->eskuls->whereIn('type', ['ESKUL', 'PRAMUKA'])->pluck('name') : collect();
                             $senbudNames = $student->eskuls ? $student->eskuls->where('type', 'SENBUD')->pluck('name') : collect();
-                            $produktifNames = $student->eskuls ? $student->eskuls->where('type', 'ESKUL_PRODUKTIF')->pluck('name') : collect();
-                            $hasClash = in_array($student->id, collect($clashes ?? [])->pluck('student_id')->toArray());
+                            $produktifNames = $student->eskuls ? $student->eskuls->where('type', 'PRODUKTIF')->pluck('name') : collect();
+                            $hasClash = in_array($student->id, $clashedIds);
                             $studentPayload = [
                                 'id' => $student->id,
                                 'nis' => $student->nis,
                                 'name' => $student->name,
                                 'rayon_id' => $student->rayon_id,
-                                'primary_eskul_id' => $student->primary_eskul_id ?? ($student->eskuls?->where('type', 'ESKUL')->first()?->id ?? ''),
+                                'primary_eskul_id' => $student->primary_eskul_id ?? ($student->eskuls?->whereIn('type', ['ESKUL', 'PRAMUKA'])->first()?->id ?? ''),
                                 'primary_senbud_id' => $student->primary_senbud_id ?? ($student->eskuls?->where('type', 'SENBUD')->first()?->id ?? ''),
-                                'primary_produktif_id' => $student->primary_produktif_id ?? ($student->eskuls?->where('type', 'ESKUL_PRODUKTIF')->first()?->id ?? ''),
+                                'primary_produktif_id' => $student->primary_produktif_id ?? ($student->eskuls?->where('type', 'PRODUKTIF')->first()?->id ?? ''),
                             ];
                         @endphp
                         <tr class="hover:bg-slate-50/70 transition-colors">
@@ -299,6 +300,9 @@ function onFormSubmit(e) {
   UrlFetchApp.fetch(url, {
     method: "post",
     contentType: "application/json",
+    headers: {
+      "X-Webhook-Token": "ISI_GFORM_WEBHOOK_SECRET_DISINI"
+    },
     payload: payload
   });
 }</pre>

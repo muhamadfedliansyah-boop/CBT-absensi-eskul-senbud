@@ -50,6 +50,7 @@ class CheckRole
         $roleLabels = [
             'admin'       => 'Administrator Kesiswaan',
             'koordinator' => 'Koordinator Kesiswaan',
+            'kesiswaan'   => 'Bagian Kesiswaan',
             'instruktur'  => 'Instruktur Eskul & Senbud',
             'pembina'     => 'Pembina Ekstrakurikuler',
             'ps'          => 'Pembimbing Siswa (PS)',

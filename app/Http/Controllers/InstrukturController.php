@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\Eskul;
+use App\Models\KesiswaanAttendance;
 use App\Models\Sangga;
 use App\Models\SanggaScheduleRoom;
 use App\Models\Schedule;
 use App\Models\Student;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -19,10 +21,17 @@ class InstrukturController extends Controller
      */
     public function myEskul()
     {
-        $user   = Auth::user();
-        $query  = Eskul::with(['students.rayon', 'schedules' => fn($q) => $q->orderBy('activity_date', 'asc'), 'sanggas']);
+        $user = Auth::user();
+        $baseQuery = Eskul::query();
+        if (!$user->isAdmin()) {
+            $baseQuery->where('instruktur_id', $user->id);
+        }
+        // Pastikan sesi hari ini otomatis terbuat jika hari ini cocok dengan jadwal rutin eskul
+        foreach ($baseQuery->get() as $eskulItem) {
+            $eskulItem->ensureTodaySchedule();
+        }
 
-        // Admin melihat semua eskul; instruktur biasa hanya melihat eskul miliknya
+        $query = Eskul::with(['students.rayon', 'schedules' => fn($q) => $q->orderBy('activity_date', 'desc'), 'sanggas']);
         if (!$user->isAdmin()) {
             $query->where('instruktur_id', $user->id);
         }
@@ -33,17 +42,37 @@ class InstrukturController extends Controller
     }
 
     /**
+     * Pastikan non-Admin hanya bisa mengisi/mengubah presensi & foto pada hari + jam kegiatan (+30m toleransi).
+     */
+    private function guardScheduleWindow($user, Schedule $schedule, string $actionLabel): void
+    {
+        if ($user->isAdmin()) {
+            return;
+        }
+
+        if (!$schedule->isActiveForInstructor()) {
+            $label = $schedule->eskul?->activeWindowLabel()
+                ?? ($schedule->activity_date . ' ' . substr((string) $schedule->start_time, 0, 5) . ' - ' . substr((string) $schedule->end_time, 0, 5));
+            abort(403, "{$actionLabel} hanya dibuka pada hari & jam kegiatan ({$label}). Untuk melihat rekaman tanggal tersebut, buka menu Riwayat Pertemuan. Perubahan di luar jam hanya dapat dilakukan oleh Admin.");
+        }
+    }
+
+    /**
      * Form & Lembar Absensi Siswa pada suatu jadwal/pertemuan
      */
     public function presensiIndex($schedule_id)
     {
         $schedule = Schedule::with(['eskul.students.rayon', 'attendances.student'])->findOrFail($schedule_id);
 
-        // Security check: ensure current user is instructor of this eskul or admin
         $user = Auth::user();
         if (!$user->isAdmin() && $schedule->eskul->instruktur_id !== $user->id) {
             abort(403, 'Akses Ditolak. Anda hanya dapat mengabsen siswa pada cabang eskul & seni budaya yang Anda ajar.');
         }
+
+        $this->guardScheduleWindow($user, $schedule, 'Pengisian & pengubahan presensi');
+
+        KesiswaanAttendance::applyBaselinesForSchedule($schedule);
+        $schedule->load(['eskul.students.rayon', 'attendances.student']);
 
         $students = $schedule->eskul->students;
         $attendances = $schedule->attendances->keyBy('student_id');
@@ -63,6 +92,8 @@ class InstrukturController extends Controller
             abort(403, 'Akses Ditolak. Anda hanya dapat mengabsen siswa pada cabang eskul & seni budaya yang Anda ajar.');
         }
 
+        $this->guardScheduleWindow($user, $schedule, 'Penyimpanan presensi');
+
         $validated = $request->validate([
             'attendance' => 'required|array',
             'attendance.*.status' => 'required|in:HADIR,SAKIT,IZIN,ALPA,DISPEN',
@@ -72,7 +103,26 @@ class InstrukturController extends Controller
             'location' => 'nullable|string|max:100',
         ]);
 
+        $dateStr = Carbon::parse($schedule->activity_date)->toDateString();
+        $baselinesByStudent = KesiswaanAttendance::whereDate('activity_date', $dateStr)
+            ->where(function ($q) use ($schedule) {
+                $q->whereNull('eskul_id')->orWhere('eskul_id', $schedule->eskul_id);
+            })
+            ->orderByRaw('CASE WHEN eskul_id IS NOT NULL THEN 1 ELSE 0 END ASC')
+            ->get()
+            ->keyBy('student_id');
+
+        $existingByStudent = Attendance::where('schedule_id', $schedule->id)
+            ->get()
+            ->keyBy('student_id');
+
+        $sourceActor = $user->isAdmin() ? 'ADMIN' : 'INSTRUKTUR';
+
         foreach ($validated['attendance'] as $studentId => $data) {
+            $existing = $existingByStudent->get((int) $studentId);
+            $baseline = $baselinesByStudent->get((int) $studentId);
+            $initialStatus = $existing?->initial_status ?? $baseline?->status;
+
             Attendance::updateOrCreate(
                 [
                     'schedule_id' => $schedule->id,
@@ -80,6 +130,9 @@ class InstrukturController extends Controller
                 ],
                 [
                     'status' => $data['status'],
+                    'source' => $sourceActor,
+                    'initial_status' => $initialStatus,
+                    'is_overridden' => $initialStatus !== null,
                     'notes' => $data['notes'] ?? null,
                     'recorded_by' => $user->id,
                 ]
@@ -255,6 +308,8 @@ class InstrukturController extends Controller
             abort(403, 'Akses Ditolak. Anda hanya dapat mengubah materi pada eskul yang Anda ajar.');
         }
 
+        $this->guardScheduleWindow($user, $schedule, 'Unggah foto & materi kegiatan');
+
         return view('instruktur.materi', compact('schedule'));
     }
 
@@ -268,6 +323,8 @@ class InstrukturController extends Controller
         if (!$user->isAdmin() && $schedule->eskul->instruktur_id !== $user->id) {
             abort(403, 'Akses Ditolak. Anda hanya dapat mengubah materi pada eskul yang Anda ajar.');
         }
+
+        $this->guardScheduleWindow($user, $schedule, 'Unggah foto & materi kegiatan');
 
         $validated = $request->validate([
             'material_text' => 'nullable|string',

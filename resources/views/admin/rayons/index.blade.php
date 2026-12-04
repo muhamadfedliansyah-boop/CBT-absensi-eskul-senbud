@@ -4,16 +4,16 @@
 
 @section('content')
 <div class="space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="min-w-0">
             <h2 class="text-xl font-black text-slate-900">Kelola Rayon &amp; Guru Pembimbing Siswa (PS)</h2>
             <p class="text-xs text-slate-500">Daftar kelompok rayon siswa beserta guru pembimbing yang bertanggung jawab.</p>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <button type="button" onclick="openRayonModal('rayon-create-ps-modal')" class="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0">
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+            <button type="button" onclick="openRayonModal('rayon-create-ps-modal')" class="px-4 py-2.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs whitespace-nowrap shrink-0">
                 <i class="bi bi-person-plus-fill"></i><span>Buat Akun PS Baru</span>
             </button>
-            <button type="button" onclick="openRayonModal('rayon-create-modal')" class="px-4 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0 active:scale-95">
+            <button type="button" onclick="openRayonModal('rayon-create-modal')" class="px-4 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs whitespace-nowrap shrink-0 active:scale-95">
                 <i class="bi bi-geo-alt-fill"></i><span>Tambah Rayon</span>
             </button>
         </div>

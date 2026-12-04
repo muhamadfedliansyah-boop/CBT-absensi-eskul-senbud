@@ -1,7 +1,9 @@
 @php
     $user = auth()->user();
-    $roleName = strtolower($user?->role?->name ?? '');
+    $effectiveRole = $user?->getEffectiveRole();
+    $roleName = strtolower($effectiveRole?->name ?? '');
     $isAdmin = str_contains($roleName, 'admin') || str_contains($roleName, 'koordinator');
+    $isKesiswaan = str_contains($roleName, 'kesiswaan');
     $isInstruktur = str_contains($roleName, 'instruktur') || str_contains($roleName, 'pembina');
     $isPS = str_contains($roleName, 'pembimbing') || str_contains($roleName, 'ps') || str_contains($roleName, 'guru') || str_contains($roleName, 'laboran');
 
@@ -9,31 +11,42 @@
     $userInitial = strtoupper(substr($user?->name ?? 'U', 0, 1));
     $roleDisplayName = $isAdmin
         ? 'Administrator Kesiswaan'
-        : ($isPS ? 'Pembimbing Siswa (PS)' : 'Instruktur Eskul & Senbud');
+        : ($isKesiswaan ? 'Bagian Kesiswaan' : ($isPS ? 'Pembimbing Siswa (PS)' : 'Instruktur Eskul & Senbud'));
 
     $quickModules = $isAdmin ? [
         ['label' => 'Dashboard Utama', 'href' => '/dashboard', 'icon' => 'bi-grid-fill'],
         ['label' => 'Master Ekstrakurikuler', 'href' => '/admin/eskul', 'icon' => 'bi-palette-fill'],
         ['label' => 'Master Data Siswa', 'href' => '/admin/students', 'icon' => 'bi-mortarboard-fill'],
         ['label' => 'Rayon & Pembimbing', 'href' => '/admin/rayons', 'icon' => 'bi-geo-alt-fill'],
+        ['label' => 'Data Pegawai & Role', 'href' => '/admin/pegawai', 'icon' => 'bi-person-vcard-fill'],
         ['label' => 'Data Instruktur', 'href' => '/admin/instructors', 'icon' => 'bi-person-badge-fill'],
         ['label' => 'Kelola Akun Pengguna', 'href' => '/admin/users', 'icon' => 'bi-people-fill'],
+        ['label' => 'Patokan Kesiswaan', 'href' => '/kesiswaan/patokan-kehadiran', 'icon' => 'bi-clipboard-check-fill'],
         ['label' => 'Jadwal & Alokasi Ruangan', 'href' => '/admin/schedules', 'icon' => 'bi-calendar3'],
+        ['label' => 'Riwayat Pertemuan Tanggal', 'href' => '/riwayat-pertemuan', 'icon' => 'bi-clock-history'],
         ['label' => 'Galeri Foto Kegiatan', 'href' => '/admin/galeri', 'icon' => 'bi-images'],
         ['label' => 'Deteksi Jadwal Bentrok', 'href' => '/admin/clash-detection', 'icon' => 'bi-exclamation-triangle-fill'],
         ['label' => 'Rekap & Export Absensi', 'href' => '/admin/rekapitulasi', 'icon' => 'bi-file-earmark-spreadsheet-fill'],
         ['label' => 'Input Presensi Eskul', 'href' => '/instruktur/my-eskul', 'icon' => 'bi-pencil-square'],
+    ] : ($isKesiswaan ? [
+        ['label' => 'Dashboard Kesiswaan', 'href' => '/dashboard', 'icon' => 'bi-grid-fill'],
+        ['label' => 'Patokan Awal Kehadiran', 'href' => '/kesiswaan/patokan-kehadiran', 'icon' => 'bi-clipboard-check-fill'],
+        ['label' => 'Rekap Perubahan Absen', 'href' => '/kesiswaan/rekap', 'icon' => 'bi-file-earmark-bar-graph'],
+        ['label' => 'Riwayat Pertemuan Tanggal', 'href' => '/riwayat-pertemuan', 'icon' => 'bi-clock-history'],
     ] : ($isPS ? [
         ['label' => 'Dashboard Pembimbing', 'href' => '/dashboard', 'icon' => 'bi-grid-fill'],
+        ['label' => 'Portal Kehadiran PS', 'href' => '/ps/kehadiran', 'icon' => 'bi-clipboard2-check-fill'],
         ['label' => 'Monitoring Siswa Rayon', 'href' => '/ps/monitoring-rayon', 'icon' => 'bi-people-fill'],
+        ['label' => 'Riwayat Pertemuan Tanggal', 'href' => '/riwayat-pertemuan', 'icon' => 'bi-clock-history'],
         ['label' => 'Dispensasi & Izin Siswa', 'href' => '/ps/dispensasi', 'icon' => 'bi-file-earmark-medical-fill'],
         ['label' => 'Laporan Keaktifan Rayon', 'href' => '/ps/laporan', 'icon' => 'bi-calendar3-range-fill'],
     ] : [
         ['label' => 'Dashboard Instruktur', 'href' => '/dashboard', 'icon' => 'bi-grid-fill'],
         ['label' => 'Eskul & Sesi Saya', 'href' => '/instruktur/my-eskul', 'icon' => 'bi-award-fill'],
+        ['label' => 'Riwayat Pertemuan Tanggal', 'href' => '/riwayat-pertemuan', 'icon' => 'bi-clock-history'],
         ['label' => 'Galeri Foto Kegiatan', 'href' => '/instruktur/galeri', 'icon' => 'bi-images'],
         ['label' => 'Rekap Kehadiran Siswa', 'href' => '/instruktur/rekap', 'icon' => 'bi-file-earmark-spreadsheet-fill'],
-    ]);
+    ]));
 
     $navClass = function ($path) {
         $active = $path === '/dashboard' ? request()->is('dashboard') : request()->is(ltrim($path, '/') . '*');
@@ -211,9 +224,9 @@
         <aside id="sibas-sidebar" class="hidden lg:flex w-full lg:w-68 shrink-0 bg-[#0077b6] text-white p-5 lg:p-6 space-y-6 flex-col justify-between lg:rounded-tr-[40px] z-30 transition-all shadow-xl shadow-sky-950/10">
             <div class="space-y-6">
                 <div class="pt-2">
-                    <a href="{{ $isPS ? '/ps/dispensasi' : '/instruktur/my-eskul' }}" class="w-full py-3 px-5 bg-white text-slate-800 hover:bg-sky-50 rounded-full font-black text-xs tracking-wide shadow-md shadow-sky-950/20 hover:shadow-lg transition-all flex items-center justify-center gap-2 transform active:scale-98">
+                    <a href="{{ $isKesiswaan ? '/kesiswaan/patokan-kehadiran' : ($isPS ? '/ps/dispensasi' : '/instruktur/my-eskul') }}" class="w-full py-3 px-5 bg-white text-slate-800 hover:bg-sky-50 rounded-full font-black text-xs tracking-wide shadow-md shadow-sky-950/20 hover:shadow-lg transition-all flex items-center justify-center gap-2 transform active:scale-98">
                         <i class="bi bi-plus-circle-fill text-sm text-[#0077b6]"></i>
-                        <span>{{ $isAdmin ? '+ Input Presensi Eskul' : ($isPS ? '+ Ajukan Dispensasi' : '+ Isi Presensi Saya') }}</span>
+                        <span>{{ $isAdmin ? '+ Input Presensi Eskul' : ($isKesiswaan ? '+ Input Patokan Awal' : ($isPS ? '+ Ajukan Dispensasi' : '+ Isi Presensi Saya')) }}</span>
                     </a>
                 </div>
 
@@ -224,23 +237,35 @@
                         <a href="/admin/eskul" class="{{ $navClass('/admin/eskul') }}"><i class="bi bi-palette-fill {{ $iconClass('/admin/eskul') }}"></i><span>Ekstrakurikuler</span></a>
                         <a href="/admin/students" class="{{ $navClass('/admin/students') }}"><i class="bi bi-mortarboard-fill {{ $iconClass('/admin/students') }}"></i><span>Data Siswa</span></a>
                         <a href="/admin/rayons" class="{{ $navClass('/admin/rayons') }}"><i class="bi bi-geo-alt-fill {{ $iconClass('/admin/rayons') }}"></i><span>Rayon &amp; Pembimbing</span></a>
+                        <a href="/admin/pegawai" class="{{ $navClass('/admin/pegawai') }}"><i class="bi bi-person-vcard-fill {{ $iconClass('/admin/pegawai') }}"></i><span>Data Pegawai &amp; Role</span></a>
                         <a href="/admin/instructors" class="{{ $navClass('/admin/instructors') }}"><i class="bi bi-person-badge-fill {{ $iconClass('/admin/instructors') }}"></i><span>Data Instruktur</span></a>
                         <a href="/admin/users" class="{{ $navClass('/admin/users') }}"><i class="bi bi-people-fill {{ $iconClass('/admin/users') }}"></i><span>Kelola Akun Pengguna</span></a>
                         <a href="/admin/schedules" class="{{ $navClass('/admin/schedules') }}"><i class="bi bi-calendar3 {{ $iconClass('/admin/schedules') }}"></i><span>Jadwal &amp; Ruangan</span></a>
                         <div class="pt-3 pb-1 px-4 text-[10px] font-black uppercase tracking-wider text-sky-200/80">PEMANTAUAN &amp; LAPORAN</div>
+                        <a href="/kesiswaan/patokan-kehadiran" class="{{ $navClass('/kesiswaan/patokan-kehadiran') }}"><i class="bi bi-clipboard-check-fill {{ $iconClass('/kesiswaan/patokan-kehadiran') }}"></i><span>Patokan Kesiswaan</span></a>
+                        <a href="/riwayat-pertemuan" class="{{ $navClass('/riwayat-pertemuan') }}"><i class="bi bi-clock-history {{ $iconClass('/riwayat-pertemuan') }}"></i><span>Riwayat Pertemuan</span></a>
                         <a href="/admin/galeri" class="{{ $navClass('/admin/galeri') }}"><i class="bi bi-images {{ $iconClass('/admin/galeri') }}"></i><span>Galeri Foto</span></a>
                         <a href="/admin/clash-detection" class="{{ $navClass('/admin/clash-detection') }}"><i class="bi bi-exclamation-triangle-fill {{ $iconClass('/admin/clash-detection') }}"></i><span>Deteksi Bentrok</span></a>
                         <a href="/admin/rekapitulasi" class="{{ $navClass('/admin/rekapitulasi') }}"><i class="bi bi-file-earmark-spreadsheet-fill {{ $iconClass('/admin/rekapitulasi') }}"></i><span>Rekap &amp; Export Absensi</span></a>
+                    @elseif($isKesiswaan)
+                        <a href="/dashboard" class="{{ $navClass('/dashboard') }}"><i class="bi bi-grid-fill {{ $iconClass('/dashboard') }}"></i><span>Dashboard Kesiswaan</span></a>
+                        <div class="pt-3 pb-1 px-4 text-[10px] font-black uppercase tracking-wider text-sky-200/80">KEHADIRAN KESISWAAN</div>
+                        <a href="/kesiswaan/patokan-kehadiran" class="{{ $navClass('/kesiswaan/patokan-kehadiran') }}"><i class="bi bi-clipboard-check-fill {{ $iconClass('/kesiswaan/patokan-kehadiran') }}"></i><span>Patokan Awal Kehadiran</span></a>
+                        <a href="/kesiswaan/rekap" class="{{ $navClass('/kesiswaan/rekap') }}"><i class="bi bi-file-earmark-bar-graph {{ $iconClass('/kesiswaan/rekap') }}"></i><span>Rekap Perubahan Absen</span></a>
+                        <a href="/riwayat-pertemuan" class="{{ $navClass('/riwayat-pertemuan') }}"><i class="bi bi-clock-history {{ $iconClass('/riwayat-pertemuan') }}"></i><span>Riwayat Pertemuan</span></a>
                     @elseif($isPS)
                         <a href="/dashboard" class="{{ $navClass('/dashboard') }}"><i class="bi bi-grid-fill {{ $iconClass('/dashboard') }}"></i><span>Dashboard Pembimbing</span></a>
                         <div class="pt-3 pb-1 px-4 text-[10px] font-black uppercase tracking-wider text-sky-200/80">MONITORING SISWA</div>
+                        <a href="/ps/kehadiran" class="{{ $navClass('/ps/kehadiran') }}"><i class="bi bi-clipboard2-check-fill {{ $iconClass('/ps/kehadiran') }}"></i><span>Portal Kehadiran PS</span></a>
                         <a href="/ps/monitoring-rayon" class="{{ $navClass('/ps/monitoring-rayon') }}"><i class="bi bi-people-fill {{ $iconClass('/ps/monitoring-rayon') }}"></i><span>Monitoring Siswa Rayon</span></a>
+                        <a href="/riwayat-pertemuan" class="{{ $navClass('/riwayat-pertemuan') }}"><i class="bi bi-clock-history {{ $iconClass('/riwayat-pertemuan') }}"></i><span>Riwayat Pertemuan</span></a>
                         <a href="/ps/dispensasi" class="{{ $navClass('/ps/dispensasi') }}"><i class="bi bi-file-earmark-medical-fill {{ $iconClass('/ps/dispensasi') }}"></i><span>Dispensasi &amp; Izin</span></a>
                         <a href="/ps/laporan" class="{{ $navClass('/ps/laporan') }}"><i class="bi bi-calendar3-range-fill {{ $iconClass('/ps/laporan') }}"></i><span>Laporan Keaktifan</span></a>
                     @else
                         <a href="/dashboard" class="{{ $navClass('/dashboard') }}"><i class="bi bi-grid-fill {{ $iconClass('/dashboard') }}"></i><span>Dashboard Instruktur</span></a>
                         <div class="pt-3 pb-1 px-4 text-[10px] font-black uppercase tracking-wider text-sky-200/80">KEGIATAN &amp; PRESENSI</div>
                         <a href="/instruktur/my-eskul" class="{{ $navClass('/instruktur/my-eskul') }}"><i class="bi bi-award-fill {{ $iconClass('/instruktur/my-eskul') }}"></i><span>Eskul &amp; Sesi Saya</span></a>
+                        <a href="/riwayat-pertemuan" class="{{ $navClass('/riwayat-pertemuan') }}"><i class="bi bi-clock-history {{ $iconClass('/riwayat-pertemuan') }}"></i><span>Riwayat Pertemuan</span></a>
                         <a href="/instruktur/galeri" class="{{ $navClass('/instruktur/galeri') }}"><i class="bi bi-images {{ $iconClass('/instruktur/galeri') }}"></i><span>Galeri Foto</span></a>
                         <a href="/instruktur/rekap" class="{{ $navClass('/instruktur/rekap') }}"><i class="bi bi-file-earmark-spreadsheet-fill {{ $iconClass('/instruktur/rekap') }}"></i><span>Rekap Kehadiran</span></a>
                     @endif
@@ -261,7 +286,7 @@
                         <div class="text-[10px] text-white/75 font-medium">Sinkronisasi Otomatis</div>
                     </div>
                     <div class="pt-1">
-                        <a href="{{ $isAdmin ? '/admin/rekapitulasi' : ($isPS ? '/ps/laporan' : '/instruktur/rekap') }}" class="text-xs font-bold text-white hover:underline flex items-center gap-1.5">
+                        <a href="{{ $isAdmin ? '/admin/rekapitulasi' : ($isKesiswaan ? '/kesiswaan/rekap' : ($isPS ? '/ps/laporan' : '/instruktur/rekap')) }}" class="text-xs font-bold text-white hover:underline flex items-center gap-1.5">
                             <span>Unduh Rekap Excel / PDF</span>
                             <i class="bi bi-arrow-up-right text-[11px]"></i>
                         </a>

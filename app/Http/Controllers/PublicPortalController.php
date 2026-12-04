@@ -51,15 +51,18 @@ class PublicPortalController extends Controller
             $schedules = $eskul->schedules;
             $primarySchedule = $schedules->last() ?? $schedules->first();
 
-            $day = $primarySchedule
-                ? Carbon::parse($primarySchedule->activity_date)->locale('id')->translatedFormat('l')
-                : 'Belum dijadwalkan';
-            $time = $primarySchedule && $primarySchedule->start_time && $primarySchedule->end_time
-                ? substr((string) $primarySchedule->start_time, 0, 5) . ' - ' . substr((string) $primarySchedule->end_time, 0, 5) . ' WIB'
+            $day = $eskul->day_of_week
+                ? 'Setiap ' . $eskul->day_name
+                : ($primarySchedule
+                    ? Carbon::parse($primarySchedule->activity_date)->locale('id')->translatedFormat('l')
+                    : 'Belum dijadwalkan');
+            $rawStart = $eskul->start_time ?: $primarySchedule?->start_time;
+            $rawEnd = $eskul->end_time ?: $primarySchedule?->end_time;
+            $time = ($rawStart && $rawEnd)
+                ? substr((string) $rawStart, 0, 5) . ' - ' . substr((string) $rawEnd, 0, 5) . ' WIB'
                 : '-';
-            $locationName = $primarySchedule && $primarySchedule->location
-                ? $primarySchedule->location
-                : 'Belum ditentukan';
+            $locationName = $eskul->location
+                ?: ($primarySchedule && $primarySchedule->location ? $primarySchedule->location : 'Belum ditentukan');
 
             $instrukturName = $eskul->instruktur ? $eskul->instruktur->name : 'Belum ditetapkan';
             $nameParts = preg_split('/\s+/', trim(str_replace(['Coach ', 'Ibu ', 'Pak ', 'Kak '], '', $instrukturName)));
@@ -328,18 +331,12 @@ class PublicPortalController extends Controller
                 'name' => $eskul->name,
                 'type' => $eskul->type,
                 'instruktur' => $eskul->instruktur ? $eskul->instruktur->name : '-',
-                'instruktur_email' => $eskul->instruktur ? $eskul->instruktur->email : '-',
+                'weekly_day' => $eskul->day_name,
                 'total_members' => $eskul->students->count(),
-                'students' => $eskul->students->take(15)->map(function ($s) {
-                    return [
-                        'nis' => $s->nis,
-                        'name' => $s->name,
-                        'rayon' => $s->rayon ? $s->rayon->name : '-',
-                    ];
-                }),
-                'schedules' => $eskul->schedules->map(function ($s, $idx) {
+                'schedules' => $eskul->schedules->map(function ($s, $idx) use ($eskul) {
                     return [
                         'week' => 'Pekan ' . ($idx + 1),
+                        'day' => $eskul->day_name ?? Carbon::parse($s->activity_date)->translatedFormat('l'),
                         'date' => Carbon::parse($s->activity_date)->translatedFormat('d F Y'),
                         'time' => substr($s->start_time, 0, 5) . ' - ' . substr($s->end_time, 0, 5) . ' WIB',
                         'location' => $s->location,
@@ -361,5 +358,91 @@ class PublicPortalController extends Controller
                 }),
             ],
         ]);
+    }
+
+    /**
+     * Halaman Publik Kehadiran Eskul, Senbud, Produktif & Pramuka (dapat diakses tanpa login, termasuk filter per Rayon/PS).
+     */
+    public function kehadiran(Request $request)
+    {
+        $typeFilter = strtoupper((string) $request->get('type', 'ALL'));
+        $eskulFilter = $request->get('eskul_id');
+        $rayonFilter = $request->get('rayon_id');
+        $dateFilter = $request->get('date');
+        $statusFilter = $request->get('status');
+        $search = trim((string) $request->get('search', ''));
+
+        $query = Attendance::with(['student.rayon.pembimbingSiswa', 'schedule.eskul.instruktur']);
+
+        if (in_array($typeFilter, ['ESKUL', 'SENBUD', 'PRODUKTIF', 'PRAMUKA'], true)) {
+            $query->whereHas('schedule.eskul', fn($q) => $q->where('type', $typeFilter));
+        }
+        if (!empty($eskulFilter)) {
+            $query->whereHas('schedule', fn($q) => $q->where('eskul_id', $eskulFilter));
+        }
+        if (!empty($rayonFilter)) {
+            $query->whereHas('student', fn($q) => $q->where('rayon_id', $rayonFilter));
+        }
+        if (!empty($dateFilter)) {
+            $query->whereHas('schedule', fn($q) => $q->whereDate('activity_date', $dateFilter));
+        }
+        if (!empty($statusFilter)) {
+            $query->where('status', $statusFilter);
+        }
+        if ($search !== '') {
+            $query->whereHas('student', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('nis', 'like', "%{$search}%");
+            });
+        }
+
+        $statsClone = clone $query;
+        $matched = $statsClone->get();
+        $total = $matched->count();
+        $hadir = $matched->where('status', 'HADIR')->count();
+        $stats = [
+            'total' => $total,
+            'hadir' => $hadir,
+            'sakit' => $matched->where('status', 'SAKIT')->count(),
+            'izin' => $matched->where('status', 'IZIN')->count(),
+            'alpa' => $matched->where('status', 'ALPA')->count(),
+            'dispen' => $matched->where('status', 'DISPEN')->count(),
+            'pct' => $total > 0 ? round(($hadir / $total) * 100, 1) : 0,
+        ];
+
+        $attendances = $query->orderByDesc('id')->paginate(10)->withQueryString();
+
+        $sessionsSummary = Schedule::with('eskul.instruktur')
+            ->withCount([
+                'attendances',
+                'attendances as hadir_count' => fn($q) => $q->where('status', 'HADIR'),
+                'attendances as alpa_count' => fn($q) => $q->where('status', 'ALPA'),
+            ])
+            ->when(in_array($typeFilter, ['ESKUL', 'SENBUD', 'PRODUKTIF', 'PRAMUKA'], true), function ($q) use ($typeFilter) {
+                $q->whereHas('eskul', fn($eq) => $eq->where('type', $typeFilter));
+            })
+            ->when(!empty($eskulFilter), fn($q) => $q->where('eskul_id', $eskulFilter))
+            ->when(!empty($dateFilter), fn($q) => $q->whereDate('activity_date', $dateFilter))
+            ->orderByDesc('activity_date')
+            ->orderByDesc('id')
+            ->take(12)
+            ->get();
+
+        $eskuls = Eskul::orderBy('name')->get();
+        $rayons = Rayon::with('pembimbingSiswa')->orderBy('name')->get();
+
+        return view('public.kehadiran', compact(
+            'attendances',
+            'sessionsSummary',
+            'stats',
+            'eskuls',
+            'rayons',
+            'typeFilter',
+            'eskulFilter',
+            'rayonFilter',
+            'dateFilter',
+            'statusFilter',
+            'search'
+        ));
     }
 }

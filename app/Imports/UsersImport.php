@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Imports;
 
+use App\Models\Pegawai;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
@@ -69,6 +70,20 @@ class UsersImport implements ToModel, WithHeadingRow, SkipsOnError
             }
         }
 
+        $nip = trim((string) ($row['nip'] ?? ''));
+        $noHp = trim((string) ($row['no_hp'] ?? $row['hp'] ?? $row['telepon'] ?? ''));
+
+        $pegawai = Pegawai::firstOrCreate(
+            ['email' => $email],
+            [
+                'nip' => $nip !== '' ? $nip : null,
+                'nama' => $name,
+                'no_hp' => $noHp !== '' ? $noHp : null,
+                'jabatan' => $roleName !== '' ? $roleName : 'Pegawai',
+                'role_id' => $roleId,
+            ]
+        );
+
         $this->importedCount++;
 
         return new User([
@@ -76,6 +91,7 @@ class UsersImport implements ToModel, WithHeadingRow, SkipsOnError
             'email' => $email,
             'password' => Hash::make($password),
             'role_id' => $roleId,
+            'pegawai_id' => $pegawai->id,
         ]);
     }
 

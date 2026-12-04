@@ -72,20 +72,24 @@ document.addEventListener('DOMContentLoaded', function () {
     const bar = document.getElementById('sibas-loading-bar');
     const pct = document.getElementById('sibas-loading-pct');
     let timer = null;
+    let delayTimer = null;
 
     function showPageLoading() {
         if (!overlay) return;
-        let current = 12;
-        overlay.classList.remove('hidden');
-        overlay.classList.add('flex');
-        if (bar) bar.style.width = current + '%';
-        if (pct) pct.textContent = Math.round(current) + '%';
-        clearInterval(timer);
-        timer = setInterval(() => {
-            current = Math.min(88, current + Math.max(1, (88 - current) * 0.14));
+        clearTimeout(delayTimer);
+        delayTimer = setTimeout(() => {
+            let current = 18;
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
             if (bar) bar.style.width = current + '%';
             if (pct) pct.textContent = Math.round(current) + '%';
-        }, 90);
+            clearInterval(timer);
+            timer = setInterval(() => {
+                current = Math.min(88, current + Math.max(1, (88 - current) * 0.14));
+                if (bar) bar.style.width = current + '%';
+                if (pct) pct.textContent = Math.round(current) + '%';
+            }, 90);
+        }, 180);
     }
 
     // Hanya tampilkan loading saat klik link berpindah halaman ke pathname berbeda
@@ -104,6 +108,7 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     window.addEventListener('pageshow', function () {
+        clearTimeout(delayTimer);
         clearInterval(timer);
         if (overlay) {
             overlay.classList.add('hidden');

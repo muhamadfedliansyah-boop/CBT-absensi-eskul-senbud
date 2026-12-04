@@ -19,7 +19,7 @@
             </div>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight">Library Foto Dokumentasi</h2>
             <p class="text-xs sm:text-sm text-purple-100/90 leading-relaxed font-medium">
-                Kumpulan foto bukti fisik pelaksanaan kegiatan ekstrakurikuler yang telah Anda kirimkan untuk verifikasi kesiswaan dan kelengkapan SPJ.
+                Foto bukti fisik kegiatan ekstrakurikuler untuk verifikasi kesiswaan &amp; kelengkapan SPJ.
             </p>
         </div>
 
@@ -113,6 +113,7 @@
                     @php
                         $hadirCount = $sch->attendances ? $sch->attendances->where('status', 'HADIR')->count() : 0;
                         $totalAtt = $sch->attendances ? $sch->attendances->count() : 0;
+                        $isActiveSession = auth()->user()?->hasRole(['admin']) || $sch->isActiveForInstructor();
                         $previewPayload = [
                             'id' => $sch->id,
                             'photo_url' => $sch->photo_url,
@@ -120,6 +121,7 @@
                             'activity_date' => $sch->activity_date,
                             'location' => $sch->location ?? $sch->room_number ?? 'Kampus Utama',
                             'material_text' => $sch->material_text ?? '',
+                            'can_edit' => $isActiveSession,
                         ];
                     @endphp
                     <div
@@ -156,12 +158,18 @@
                                     Kehadiran: <strong class="text-emerald-700 font-bold">{{ $hadirCount }}</strong>/{{ $totalAtt }} Siswa
                                 </div>
                                 <div class="flex items-center gap-1.5">
-                                    <a href="/instruktur/jadwal/materi/{{ $sch->id }}" class="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs transition-colors" title="Ganti Foto / Materi">
-                                        <i class="bi bi-pencil-square"></i>
-                                    </a>
-                                    <a href="/instruktur/presensi/{{ $sch->id }}" class="px-2.5 py-1 bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 rounded-lg text-[11px] font-bold transition-colors">
-                                        Presensi
-                                    </a>
+                                    @if($isActiveSession)
+                                        <a href="/instruktur/jadwal/materi/{{ $sch->id }}" class="p-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs transition-colors" title="Ganti Foto / Materi">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </a>
+                                        <a href="/instruktur/presensi/{{ $sch->id }}" class="px-2.5 py-1 bg-sky-50 text-sky-700 hover:bg-sky-100 border border-sky-200 rounded-lg text-[11px] font-bold transition-colors">
+                                            Presensi
+                                        </a>
+                                    @else
+                                        <a href="/riwayat-pertemuan/{{ $sch->id }}" class="px-2.5 py-1 bg-slate-100 text-slate-600 hover:bg-slate-200 rounded-lg text-[11px] font-bold transition-colors flex items-center gap-1" title="Lihat Riwayat Pertemuan">
+                                            <i class="bi bi-eye"></i> Riwayat
+                                        </a>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -230,7 +238,14 @@
         document.getElementById('previewModalImg').src = item.photo_url;
         document.getElementById('previewModalMaterial').textContent = item.material_text || 'Tidak ada catatan materi pada pertemuan ini.';
         document.getElementById('previewModalOpenRaw').href = item.photo_url;
-        document.getElementById('previewModalEditLink').href = '/instruktur/jadwal/materi/' + item.id;
+        const editLink = document.getElementById('previewModalEditLink');
+        if (item.can_edit) {
+            editLink.href = '/instruktur/jadwal/materi/' + item.id;
+            editLink.innerHTML = '<i class="bi bi-pencil-square"></i><span>Edit / Ganti Foto</span>';
+        } else {
+            editLink.href = '/riwayat-pertemuan/' + item.id;
+            editLink.innerHTML = '<i class="bi bi-calendar2-week"></i><span>Lihat Riwayat</span>';
+        }
         document.getElementById('galeriPreviewModal').classList.remove('hidden');
     }
 

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Attendance;
 use App\Models\Eskul;
+use App\Models\KesiswaanAttendance;
 use App\Models\Rayon;
 use App\Models\Schedule;
 use App\Models\Student;
@@ -34,28 +35,8 @@ class DashboardController extends Controller
             $recordedSessions = Schedule::has('attendances')->count();
             $completionRate = $totalSchedules > 0 ? round(($recordedSessions / $totalSchedules) * 100, 1) : 0;
 
-            // Detect clash warnings count (same date & overlapping time across different eskuls)
-            $multiEskulStudents = Student::has('eskuls', '>=', 2)
-                ->with('eskuls.schedules:id,eskul_id,activity_date,start_time,end_time')
-                ->get();
-            $clashStudentIds = [];
-            foreach ($multiEskulStudents as $s) {
-                $schedules = $s->eskuls->flatMap(fn($e) => $e->schedules);
-                $hasClash = false;
-                for ($i = 0; $i < $schedules->count(); $i++) {
-                    for ($j = $i + 1; $j < $schedules->count(); $j++) {
-                        $schA = $schedules[$i];
-                        $schB = $schedules[$j];
-                        if ($schA->eskul_id !== $schB->eskul_id && Schedule::isTimeOverlapping($schA, $schB)) {
-                            $clashStudentIds[] = $s->id;
-                            $hasClash = true;
-                            break;
-                        }
-                    }
-                    if ($hasClash) break;
-                }
-            }
-            $clashWarnings = count(array_unique($clashStudentIds));
+            // Detect clash warnings count from weekly recurring schedules
+            $clashWarnings = collect(Eskul::detectStudentClashes())->pluck('student_id')->unique()->count();
 
             $eskuls = Eskul::select('id', 'name', 'type')->get();
             $schedulesList = Schedule::with(['eskul.instruktur', 'attendances'])->orderBy('activity_date', 'desc')->take(10)->get();
@@ -79,10 +60,38 @@ class DashboardController extends Controller
             ]);
         }
 
-        // 2. Instruktur Eskul & Senbud Overview
+        // 2. Bagian Kesiswaan (Patokan Awal Kehadiran)
+        if ($user->isKesiswaan()) {
+            $today = \Carbon\Carbon::now('Asia/Jakarta')->toDateString();
+            $totalStudents = Student::count();
+            $todayBaselines = KesiswaanAttendance::whereDate('activity_date', $today)->get();
+            $overriddenCount = Attendance::whereNotNull('initial_status')->where('is_overridden', true)->count();
+            $baselineMappedCount = Attendance::whereNotNull('initial_status')->count();
+            $recentBaselines = KesiswaanAttendance::with(['student.rayon', 'student.eskuls', 'eskul', 'inputBy'])
+                ->orderByDesc('activity_date')
+                ->orderByDesc('id')
+                ->take(10)
+                ->get();
+
+            return view('dashboard.kesiswaan', compact(
+                'today',
+                'totalStudents',
+                'todayBaselines',
+                'overriddenCount',
+                'baselineMappedCount',
+                'recentBaselines'
+            ));
+        }
+
+        // 3. Instruktur Eskul & Senbud Overview
         if ($user->isInstruktur()) {
+            $rawEskuls = Eskul::where('instruktur_id', $user->id)->get();
+            foreach ($rawEskuls as $re) {
+                $re->ensureTodaySchedule();
+            }
+
             $myEskuls = Eskul::where('instruktur_id', $user->id)
-                ->with(['students.rayon', 'schedules' => fn($q) => $q->orderBy('activity_date', 'asc')->with('attendances')])
+                ->with(['students.rayon', 'schedules' => fn($q) => $q->orderBy('activity_date', 'desc')->with('attendances')])
                 ->get();
             
             $mySchedules = Schedule::whereIn('eskul_id', $myEskuls->pluck('id'))
@@ -251,6 +260,12 @@ class DashboardController extends Controller
             ]);
         }
 
-        return view('dashboard.admin', compact('user'));
+        return response()->view('errors.403', [
+            'userRole' => $user->role?->name ?? 'Tidak Diketahui',
+            'requiredRoles' => ['Administrator', 'Kesiswaan', 'Instruktur', 'Pembimbing Siswa'],
+            'attemptedUrl' => 'dashboard',
+            'dashboardUrl' => '/',
+            'message' => 'Peran akun Anda belum memiliki halaman dashboard khusus. Hubungi Administrator Kesiswaan.',
+        ], 403);
     }
 }

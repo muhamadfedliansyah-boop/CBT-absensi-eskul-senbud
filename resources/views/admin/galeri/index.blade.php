@@ -44,7 +44,9 @@
                             <div class="font-extrabold text-slate-800 truncate">{{ $sch->eskul?->name }}</div>
                             <div class="text-[10px] text-slate-500 truncate">{{ $sch->activity_date }} • {{ $sch->eskul?->instruktur?->name ?? 'Belum ada instruktur' }}</div>
                         </div>
-                        <a href="/instruktur/jadwal/materi/{{ $sch->id }}" class="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-[10px] font-bold shrink-0 transition-colors">Unggah</a>
+                        @if(auth()->user()?->isAdmin())
+                            <a href="/instruktur/jadwal/materi/{{ $sch->id }}" class="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-[10px] font-bold shrink-0 transition-colors">Unggah</a>
+                        @endif
                     </div>
                 @endforeach
             </div>

@@ -81,6 +81,7 @@
                 <span id="welcome-nav-pill" aria-hidden="true" style="position: absolute; top: 0; bottom: 0; border-radius: 9999px; background-color: #1a73e8; opacity: 0; left: 0; width: 0; transition: left 0.22s cubic-bezier(0.4,0,0.2,1), width 0.22s cubic-bezier(0.4,0,0.2,1), opacity 0.2s ease; pointer-events: none; z-index: 0;"></span>
                 <a href="#fitur" data-nav="fitur" class="welcome-nav-item" style="position: relative; z-index: 1; padding: 0.4rem 0.875rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; color: #475569; transition: color 0.2s ease; display: inline-flex; align-items: center; white-space: nowrap;">Fitur</a>
                 <a href="#ekstrakurikuler" data-nav="ekstrakurikuler" class="welcome-nav-item" style="position: relative; z-index: 1; padding: 0.4rem 0.875rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; color: #475569; transition: color 0.2s ease; display: inline-flex; align-items: center; white-space: nowrap;">Ekstrakurikuler</a>
+                <a href="/kehadiran" data-nav="kehadiran-publik" class="welcome-nav-item" style="position: relative; z-index: 1; padding: 0.4rem 0.875rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; color: #475569; transition: color 0.2s ease; display: inline-flex; align-items: center; white-space: nowrap;">Kehadiran Siswa</a>
                 <button type="button" data-nav="cek-presensi" onclick="openNisModal()" class="welcome-nav-item" style="position: relative; z-index: 1; padding: 0.4rem 0.875rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; color: #475569; transition: color 0.2s ease; display: inline-flex; align-items: center; white-space: nowrap; background: transparent; border: none; cursor: pointer;">Cek Presensi</button>
                 <a href="#perbandingan" data-nav="perbandingan" class="welcome-nav-item" style="position: relative; z-index: 1; padding: 0.4rem 0.875rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; color: #475569; transition: color 0.2s ease; display: inline-flex; align-items: center; white-space: nowrap;">Keunggulan</a>
                 <a href="#faq" data-nav="faq" class="welcome-nav-item" style="position: relative; z-index: 1; padding: 0.4rem 0.875rem; border-radius: 9999px; font-size: 0.75rem; font-weight: 600; color: #475569; transition: color 0.2s ease; display: inline-flex; align-items: center; white-space: nowrap;">Bantuan</a>
@@ -121,6 +122,9 @@
             <button type="button" onclick="openNisModal()" class="px-7 py-3.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs sm:text-sm tracking-wide shadow-xl shadow-slate-900/15 hover:shadow-2xl transition-all flex items-center gap-2 transform active:scale-98">
                 <span>Cek Kehadiran Siswa</span><i class="bi bi-arrow-up-right text-xs"></i>
             </button>
+            <a href="/kehadiran" class="px-7 py-3.5 rounded-full bg-[#1a73e8] hover:bg-[#1557b0] text-white font-bold text-xs sm:text-sm tracking-wide shadow-lg shadow-blue-500/20 transition-all flex items-center gap-2">
+                <i class="bi bi-table text-xs"></i><span>Tabel Kehadiran Eskul &amp; Senbud</span>
+            </a>
             <a href="#ekstrakurikuler" class="px-7 py-3.5 rounded-full bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs sm:text-sm tracking-wide shadow-xs transition-all">
                 Lihat Daftar Eskul
             </a>
@@ -714,14 +718,15 @@ document.addEventListener('DOMContentLoaded', function () {
         const start = (currentPage - 1) * perPage;
         const paged = filtered.slice(start, start + perPage);
 
+        const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         const tbody = document.getElementById('eskul-table-body');
         tbody.innerHTML = paged.map(item => `
             <tr class="hover:bg-slate-50 transition-colors">
-                <td class="py-3 px-3"><div class="font-extrabold text-slate-900">${item.name}</div><div class="text-[10px] text-slate-400">${item.sub_category || ''}</div></td>
-                <td class="py-3 px-3"><span class="px-2.5 py-1 rounded-full bg-sky-50 text-[#0077b6] font-bold text-[10px]">${item.category}</span></td>
-                <td class="py-3 px-3 font-semibold text-slate-800">${item.instruktur_name || 'Instruktur Utama'}</td>
-                <td class="py-3 px-3 whitespace-nowrap">${item.time && item.time !== '-' ? `${item.day}, ${item.time}` : item.day}</td>
-                <td class="py-3 px-3 text-slate-500">${item.location_name}</td>
+                <td class="py-3 px-3"><div class="font-extrabold text-slate-900">${esc(item.name)}</div><div class="text-[10px] text-slate-400">${esc(item.sub_category || '')}</div></td>
+                <td class="py-3 px-3"><span class="px-2.5 py-1 rounded-full bg-sky-50 text-[#0077b6] font-bold text-[10px]">${esc(item.category)}</span></td>
+                <td class="py-3 px-3 font-semibold text-slate-800">${esc(item.instruktur_name || 'Instruktur Utama')}</td>
+                <td class="py-3 px-3 whitespace-nowrap">${esc(item.time && item.time !== '-' ? `${item.day}, ${item.time}` : item.day)}</td>
+                <td class="py-3 px-3 text-slate-500">${esc(item.location_name)}</td>
                 <td class="py-3 px-3 text-right">
                     <button type="button" onclick='openEskulDetail(${JSON.stringify(item).replace(/'/g, "&#39;")})' class="px-3 py-1 bg-slate-100 hover:bg-[#0077b6] hover:text-white rounded-lg text-[11px] font-bold transition-colors">Lihat</button>
                 </td>
@@ -791,28 +796,29 @@ document.addEventListener('DOMContentLoaded', function () {
         try {
             const resp = await fetch('/api/cek-presensi?q=' + encodeURIComponent(q));
             const json = await resp.json();
+            const esc = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
             if (json.success && json.data && json.data.length > 0) {
                 const st = json.data[0];
                 resEl.innerHTML = `
                     <div class="flex items-center justify-between border-b border-slate-200 pb-3">
                         <div>
-                            <h4 class="text-sm font-black text-slate-900">${st.name}</h4>
-                            <p class="text-[11px] text-slate-500">NIS: ${st.nis} • Rayon: ${st.rayon}</p>
+                            <h4 class="text-sm font-black text-slate-900">${esc(st.name)}</h4>
+                            <p class="text-[11px] text-slate-500">NIS: ${esc(st.nis)} • Rayon: ${esc(st.rayon)}</p>
                         </div>
                         <div class="text-right">
-                            <div class="text-xs font-black text-[#1a73e8]">${st.percentage}%</div>
+                            <div class="text-xs font-black text-[#1a73e8]">${esc(st.percentage)}%</div>
                             <div class="text-[10px] text-slate-400">Tingkat Kehadiran</div>
                         </div>
                     </div>
                     <div class="grid grid-cols-4 gap-2 text-center text-xs">
-                        <div class="bg-white p-2 rounded-xl border border-slate-100"><div class="font-extrabold text-[#1a73e8]">${st.hadir}</div><div class="text-[10px] text-slate-400">Hadir</div></div>
-                        <div class="bg-white p-2 rounded-xl border border-slate-100"><div class="font-extrabold text-sky-600">${st.sakit}</div><div class="text-[10px] text-slate-400">Sakit</div></div>
-                        <div class="bg-white p-2 rounded-xl border border-slate-100"><div class="font-extrabold text-slate-600">${st.izin}</div><div class="text-[10px] text-slate-400">Izin</div></div>
-                        <div class="bg-white p-2 rounded-xl border border-slate-100"><div class="font-extrabold text-slate-400">${st.alpa}</div><div class="text-[10px] text-slate-400">Alpa</div></div>
+                        <div class="bg-white p-2 rounded-xl border border-slate-100"><div class="font-extrabold text-[#1a73e8]">${esc(st.hadir)}</div><div class="text-[10px] text-slate-400">Hadir</div></div>
+                        <div class="bg-white p-2 rounded-xl border border-slate-100"><div class="font-extrabold text-sky-600">${esc(st.sakit)}</div><div class="text-[10px] text-slate-400">Sakit</div></div>
+                        <div class="bg-white p-2 rounded-xl border border-slate-100"><div class="font-extrabold text-slate-600">${esc(st.izin)}</div><div class="text-[10px] text-slate-400">Izin</div></div>
+                        <div class="bg-white p-2 rounded-xl border border-slate-100"><div class="font-extrabold text-slate-400">${esc(st.alpa)}</div><div class="text-[10px] text-slate-400">Alpa</div></div>
                     </div>`;
                 resEl.classList.remove('hidden');
             } else {
-                errEl.innerHTML = `<i class="bi bi-exclamation-circle-fill text-rose-500"></i><span>${json.message || 'Data tidak ditemukan.'}</span>`;
+                errEl.innerHTML = `<i class="bi bi-exclamation-circle-fill text-rose-500"></i><span>${esc(json.message || 'Data tidak ditemukan.')}</span>`;
                 errEl.classList.remove('hidden');
             }
         } catch (_) {

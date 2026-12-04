@@ -8,23 +8,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * OWASP A07:2021 — Identification & Authentication Failures Protection
- *
- * Implementasi mitigasi serangan pada endpoint login sesuai OWASP Top 10:
- *
- * [A01] Broken Access Control        → Pastikan hanya POST yang diproses
- * [A02] Cryptographic Failures       → Tidak meng-expose data sensitif di response
- * [A03] Injection                    → Sanitasi & normalisasi semua input
- * [A04] Insecure Design              → Account lockout bertahap setelah gagal login
- * [A07] Auth Failures                → Brute-force protection via cache-based lockout
- * [A09] Security Logging & Monitoring → Audit log setiap percobaan login
- *
- * Strategi lockout bertahap:
- *   - 5  gagal dalam 15 menit → kunci 5 menit
- *   - 10 gagal dalam 30 menit → kunci 15 menit
- *   - 15 gagal dalam 60 menit → kunci 60 menit
- */
 class OWASPLoginMiddleware
 {
     // Jumlah maksimal percobaan login gagal sebelum lockout
@@ -98,7 +81,7 @@ class OWASPLoginMiddleware
                 "Terlalu banyak percobaan login. Coba lagi dalam {$remainingMins} menit.",
                 $ip,
                 $email,
-                423  // Locked
+                423
             );
         }
 
@@ -121,16 +104,12 @@ class OWASPLoginMiddleware
         }
 
         if ($isLoginFailed) {
-            // Tambah counter gagal
-            $failCount    = Cache::increment($countKey);
-            $ipFailCount  = Cache::increment($ipKey);
+            // Inisialisasi key agar Cache::increment bekerja di driver database/file
+            Cache::add($countKey, 0, now()->addMinutes(self::DECAY_MINUTES));
+            Cache::add($ipKey, 0, now()->addMinutes(self::DECAY_MINUTES * 2));
 
-            if ($failCount === 1) {
-                Cache::put($countKey, 1, now()->addMinutes(self::DECAY_MINUTES));
-            }
-            if ($ipFailCount === 1) {
-                Cache::put($ipKey, 1, now()->addMinutes(self::DECAY_MINUTES * 2));
-            }
+            $failCount    = (int) Cache::increment($countKey);
+            $ipFailCount  = (int) Cache::increment($ipKey);
 
             // Tentukan level lockout
             if ($failCount >= self::HARD_LOCKOUT_AFTER) {

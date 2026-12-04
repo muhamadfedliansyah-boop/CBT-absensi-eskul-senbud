@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Exports\PSRayonExport;
 use App\Models\Attendance;
+use App\Models\Eskul;
+use App\Models\KesiswaanAttendance;
 use App\Models\Rayon;
 use App\Models\Schedule;
 use App\Models\Student;
@@ -85,6 +87,27 @@ class PSController extends Controller
             'notes' => 'required|string|max:255',
         ]);
 
+        // Validasi kepemilikan rayon agar PS hanya dapat menerbitkan dispensasi untuk siswa rayonnya
+        $user = Auth::user();
+        if (!$user->isAdmin()) {
+            $allowedRayonIds = Rayon::where('ps_id', $user->id)->pluck('id');
+            $student = Student::findOrFail($validated['student_id']);
+            if (!$allowedRayonIds->contains($student->rayon_id)) {
+                abort(403, 'Akses ditolak. Siswa tersebut bukan anggota rayon bimbingan Anda.');
+            }
+        }
+
+        $existing = Attendance::where('student_id', $validated['student_id'])
+            ->where('schedule_id', $validated['schedule_id'])
+            ->first();
+        $schedule = Schedule::find($validated['schedule_id']);
+        $baseline = $schedule
+            ? KesiswaanAttendance::where('student_id', $validated['student_id'])
+                ->whereDate('activity_date', $schedule->activity_date)
+                ->first()
+            : null;
+        $initialStatus = $existing?->initial_status ?? $baseline?->status;
+
         Attendance::updateOrCreate(
             [
                 'student_id' => $validated['student_id'],
@@ -92,6 +115,9 @@ class PSController extends Controller
             ],
             [
                 'status' => $validated['status'],
+                'source' => 'PS',
+                'initial_status' => $initialStatus,
+                'is_overridden' => $initialStatus !== null,
                 'notes' => $validated['notes'],
                 'dispensasi_by' => Auth::id(),
                 'recorded_by' => Auth::id(),
@@ -116,6 +142,107 @@ class PSController extends Controller
         $rayons = $rayonQuery->get();
 
         return view('ps.laporan', compact('rayons'));
+    }
+
+    /**
+     * Halaman Khusus PS: Portal Kehadiran Siswa Rayon Bimbingan (termasuk Patokan Awal Kesiswaan & Update PS).
+     */
+    public function kehadiranIndex(Request $request)
+    {
+        $user = Auth::user();
+        $allowedRayons = $user->isAdmin()
+            ? Rayon::orderBy('name')->get()
+            : $user->rayons()->orderBy('name')->get();
+        $allowedRayonIds = $allowedRayons->pluck('id');
+
+        $rayonFilter = $request->get('rayon_id');
+        $eskulFilter = $request->get('eskul_id');
+        $dateFilter = $request->get('date');
+        $statusFilter = $request->get('status');
+        $search = trim((string) $request->get('search', ''));
+
+        $query = Attendance::with(['student.rayon', 'schedule.eskul', 'recordedBy'])
+            ->whereHas('student', function ($q) use ($allowedRayonIds, $rayonFilter) {
+                $q->whereIn('rayon_id', $allowedRayonIds);
+                if (!empty($rayonFilter) && $allowedRayonIds->contains((int) $rayonFilter)) {
+                    $q->where('rayon_id', $rayonFilter);
+                }
+            });
+
+        if (!empty($eskulFilter)) {
+            $query->whereHas('schedule', fn($q) => $q->where('eskul_id', $eskulFilter));
+        }
+        if (!empty($dateFilter)) {
+            $query->whereHas('schedule', fn($q) => $q->whereDate('activity_date', $dateFilter));
+        }
+        if (!empty($statusFilter)) {
+            $query->where('status', $statusFilter);
+        }
+        if ($search !== '') {
+            $query->whereHas('student', function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('nis', 'like', "%{$search}%");
+            });
+        }
+
+        $statsQuery = clone $query;
+        $allMatched = $statsQuery->get();
+        $stats = [
+            'total' => $allMatched->count(),
+            'hadir' => $allMatched->where('status', 'HADIR')->count(),
+            'sakit_izin' => $allMatched->whereIn('status', ['SAKIT', 'IZIN', 'DISPEN'])->count(),
+            'alpa' => $allMatched->where('status', 'ALPA')->count(),
+        ];
+
+        $attendances = $query->orderByDesc('id')->paginate(10)->withQueryString();
+        $eskuls = Eskul::orderBy('name')->get();
+
+        return view('ps.kehadiran', compact(
+            'attendances',
+            'allowedRayons',
+            'eskuls',
+            'stats',
+            'rayonFilter',
+            'eskulFilter',
+            'dateFilter',
+            'statusFilter',
+            'search'
+        ));
+    }
+
+    /**
+     * PS memperbarui status kehadiran / mengganti absen awal siswa rayon binaannya.
+     */
+    public function kehadiranUpdate(Request $request, Attendance $attendance)
+    {
+        $user = Auth::user();
+        $attendance->load('student');
+
+        if (!$user->isAdmin()) {
+            $allowedRayonIds = Rayon::where('ps_id', $user->id)->pluck('id');
+            if (!$attendance->student || !$allowedRayonIds->contains($attendance->student->rayon_id)) {
+                abort(403, 'Akses ditolak. Siswa ini bukan anggota rayon bimbingan Anda.');
+            }
+        }
+
+        $validated = $request->validate([
+            'status' => 'required|in:HADIR,SAKIT,IZIN,ALPA,DISPEN',
+            'notes' => 'nullable|string|max:255',
+        ]);
+
+        $initialStatus = $attendance->initial_status ?? ($attendance->source === 'KESISWAAN' ? $attendance->status : null);
+
+        $attendance->update([
+            'status' => $validated['status'],
+            'source' => 'PS',
+            'initial_status' => $initialStatus,
+            'is_overridden' => $initialStatus !== null,
+            'notes' => $validated['notes'] ?? $attendance->notes,
+            'dispensasi_by' => in_array($validated['status'], ['DISPEN', 'IZIN', 'SAKIT'], true) ? $user->id : $attendance->dispensasi_by,
+            'recorded_by' => $user->id,
+        ]);
+
+        return back()->with('success', 'Kehadiran siswa rayon berhasil diperbarui oleh Pembimbing Siswa.');
     }
 
     /**

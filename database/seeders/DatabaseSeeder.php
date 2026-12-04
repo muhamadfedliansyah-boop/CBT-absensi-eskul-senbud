@@ -15,6 +15,7 @@ class DatabaseSeeder extends Seeder
 
         // Nonaktifkan foreign key checks & bersihkan seluruh tabel
         DB::statement('SET FOREIGN_KEY_CHECKS=0;');
+        DB::table('kesiswaan_attendances')->truncate();
         DB::table('sangga_schedule_rooms')->truncate();
         DB::table('sangga_members')->truncate();
         DB::table('sanggas')->truncate();
@@ -25,6 +26,7 @@ class DatabaseSeeder extends Seeder
         DB::table('eskuls')->truncate();
         DB::table('rayons')->truncate();
         DB::table('users')->truncate();
+        DB::table('pegawai')->truncate();
         DB::table('roles')->truncate();
         DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
@@ -42,6 +44,7 @@ class DatabaseSeeder extends Seeder
             ['id' => 8, 'name' => 'Wali Kelas'],
             ['id' => 9, 'name' => 'Pembina Pramuka'],
             ['id' => 10, 'name' => 'Staff Tata Usaha'],
+            ['id' => 11, 'name' => 'Kesiswaan'],
         ];
         DB::table('roles')->insert($rolesData);
 
@@ -70,8 +73,26 @@ class DatabaseSeeder extends Seeder
 
             // Laboran (ID 14)
             ['id' => 14, 'name' => 'Fajar Ramadhan, A.Md',          'email' => 'fajar.laboran@smkwikrama.sch.id','password' => $password,'role_id' => 6, 'created_at' => $now, 'updated_at' => $now],
+            // Kesiswaan (ID 15)
+            ['id' => 15, 'name' => 'Staf Kesiswaan Sekolah',        'email' => 'kesiswaan@smkwikrama.sch.id',   'password' => $password, 'role_id' => 11, 'created_at' => $now, 'updated_at' => $now],
         ];
         DB::table('users')->insert($usersData);
+
+        // Hubungkan setiap user ke record tabel pegawai (roles -> pegawai -> users)
+        $rolesById = collect($rolesData)->pluck('name', 'id');
+        foreach ($usersData as $idx => $u) {
+            $pegawaiId = DB::table('pegawai')->insertGetId([
+                'nip' => '198501' . str_pad((string) ($idx + 1), 4, '0', STR_PAD_LEFT),
+                'nama' => $u['name'],
+                'email' => $u['email'],
+                'no_hp' => '08120000' . str_pad((string) ($idx + 1), 4, '0', STR_PAD_LEFT),
+                'jabatan' => $rolesById[$u['role_id']] ?? 'Pegawai',
+                'role_id' => $u['role_id'],
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+            DB::table('users')->where('id', $u['id'])->update(['pegawai_id' => $pegawaiId]);
+        }
 
         // =====================================================================
         // 3. RAYONS (15 Data — Referensi Rayon SMK Wikrama Bogor dari Jurnalku)

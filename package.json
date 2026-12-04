@@ -4,7 +4,7 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "node -e \"console.error('Perintah npm run dev dinonaktifkan pada proyek ini. Gunakan npm run build lalu jalankan php artisan serve.'); process.exit(1)\""
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",

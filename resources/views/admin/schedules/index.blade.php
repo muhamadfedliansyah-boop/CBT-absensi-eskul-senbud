@@ -1,14 +1,15 @@
 @extends('layouts.app')
 
-@section('title', 'Jadwal Kegiatan')
+@section('title', 'Jadwal Rutin Mingguan')
 
 @section('content')
 @php
     $safeSchedules = $schedules instanceof \Illuminate\Pagination\AbstractPaginator ? collect($schedules->items()) : collect($schedules ?? []);
     $safeEskuls = collect($eskuls ?? []);
-    $totalSchedules = $totalSchedules ?? $safeSchedules->count();
-    $eskulCount = $eskulCount ?? $safeSchedules->filter(fn($s) => ($s->eskul->type ?? '') === 'ESKUL')->count();
-    $senbudCount = $senbudCount ?? $safeSchedules->filter(fn($s) => ($s->eskul->type ?? '') === 'SENBUD')->count();
+    $daysMap = \App\Models\Eskul::DAY_NAMES;
+    $typeFilter = $typeFilter ?? 'ALL';
+    $dayFilter = $dayFilter ?? '';
+    $search = $search ?? '';
 @endphp
 
 <div class="space-y-6">
@@ -17,16 +18,16 @@
         <div class="flex flex-col gap-5 relative z-10">
             <div class="max-w-3xl">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1 bg-white/15 backdrop-blur-xs rounded-full text-[11px] font-bold mb-2.5">
-                    <i class="bi bi-calendar2-week"></i> Administrasi Jadwal &amp; Alokasi Ruangan
+                    <i class="bi bi-calendar2-week"></i> Jadwal Rutin Mingguan (Otomatis Berulang Tiap Minggu)
                 </span>
-                <h1 class="text-2xl sm:text-3xl font-black tracking-tight">Jadwal Pertemuan Ekskul &amp; Senbud</h1>
+                <h1 class="text-2xl sm:text-3xl font-black tracking-tight">Jadwal Hari Ekskul, Senbud &amp; Produktif</h1>
                 <p class="text-xs sm:text-sm text-sky-100/90 mt-1.5 leading-relaxed">
-                    Atur jadwal kegiatan mingguan untuk setiap cabang eskul atau seni budaya. Jadwal yang ditambahkan di sini akan <strong>otomatis masuk ke Dashboard akun Instruktur pengampu</strong> agar dapat diabsenkan.
+                    Cukup atur <strong>1 hari rutin per minggu</strong> untuk setiap cabang. Presensi &amp; kamera foto otomatis terbuka untuk Instruktur hanya pada hari &amp; jam tersebut (+30 menit toleransi).
                 </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
-                <button type="button" onclick="openHelpModal()" class="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold backdrop-blur-xs transition-all flex items-center gap-1.5">
+                <button type="button" onclick="openHelpModal()" class="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold backdrop-blur-xs transition-all flex items-center gap-1.5 whitespace-nowrap">
                     <i class="bi bi-info-circle"></i>
                     <span>Format Excel</span>
                 </button>
@@ -34,20 +35,25 @@
                 <form id="importSchedulesForm" method="POST" action="/admin/import/schedules" enctype="multipart/form-data" class="inline">
                     @csrf
                     <input type="file" id="importScheduleFile" name="file" accept=".xlsx,.xls,.csv" class="sr-only" onchange="if(this.files.length) document.getElementById('importSchedulesForm').submit();" />
-                    <label for="importScheduleFile" class="cursor-pointer px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-extrabold shadow-md shadow-emerald-950/20 transition-all flex items-center gap-1.5">
+                    <label for="importScheduleFile" class="cursor-pointer px-4 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl text-xs font-extrabold shadow-md shadow-emerald-950/20 transition-all flex items-center gap-1.5 whitespace-nowrap">
                         <i class="bi bi-file-earmark-spreadsheet-fill"></i>
                         <span>Import Excel / Spreadsheet</span>
                     </label>
                 </form>
 
-                <button type="button" onclick="exportSchedules()" class="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold backdrop-blur-xs transition-all flex items-center gap-1.5">
+                <a href="/admin/export/schedules" class="px-4 py-2.5 bg-white/15 hover:bg-white/25 text-white rounded-xl text-xs font-bold backdrop-blur-xs transition-all flex items-center gap-1.5 whitespace-nowrap">
                     <i class="bi bi-file-earmark-excel"></i>
                     <span>Export Excel</span>
-                </button>
+                </a>
 
-                <button type="button" onclick="openCreateScheduleModal()" class="px-4 py-2.5 bg-white hover:bg-sky-50 text-[#0077b6] rounded-xl text-xs font-black shadow-md transition-all flex items-center gap-1.5">
+                <a href="/riwayat-pertemuan" class="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-slate-900 rounded-xl text-xs font-black shadow-md transition-all flex items-center gap-1.5 whitespace-nowrap">
+                    <i class="bi bi-clock-history"></i>
+                    <span>Riwayat Pertemuan</span>
+                </a>
+
+                <button type="button" onclick="openCreateScheduleModal()" class="px-4 py-2.5 bg-white hover:bg-sky-50 text-[#0077b6] rounded-xl text-xs font-black shadow-md transition-all flex items-center gap-1.5 whitespace-nowrap">
                     <i class="bi bi-plus-circle-fill"></i>
-                    <span>Tambah Jadwal</span>
+                    <span>Atur Jadwal Hari</span>
                 </button>
             </div>
         </div>
@@ -56,126 +62,152 @@
     <!-- 3 Summary Stat Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 flex items-center gap-4 shadow-xs">
-            <div class="w-11 h-11 rounded-2xl bg-sky-50 text-[#0077b6] flex items-center justify-center text-xl">
-                <i class="bi bi-calendar-event-fill"></i>
+            <div class="w-11 h-11 rounded-2xl bg-sky-50 text-[#0077b6] flex items-center justify-center text-xl shrink-0">
+                <i class="bi bi-calendar-check-fill"></i>
             </div>
             <div>
-                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Sesi Terjadwal</p>
-                <p class="text-2xl font-black text-slate-900">{{ $totalSchedules }}</p>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Cabang Terjadwal</p>
+                <p class="text-2xl font-black text-slate-900">{{ $totalScheduled ?? 0 }} <span class="text-xs font-semibold text-slate-400">/ {{ $totalEskuls ?? 0 }}</span></p>
             </div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 flex items-center gap-4 shadow-xs">
-            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl shrink-0">
                 <i class="bi bi-trophy-fill"></i>
             </div>
             <div>
-                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Jadwal Ekskul</p>
-                <p class="text-2xl font-black text-slate-900">{{ $eskulCount }}</p>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Eskul / Pramuka / Prod.</p>
+                <p class="text-2xl font-black text-slate-900">{{ $eskulCount ?? 0 }}</p>
             </div>
         </div>
         <div class="bg-white rounded-2xl border border-slate-200/80 p-4 flex items-center gap-4 shadow-xs">
-            <div class="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl">
+            <div class="w-11 h-11 rounded-2xl bg-purple-50 text-purple-600 flex items-center justify-center text-xl shrink-0">
                 <i class="bi bi-palette-fill"></i>
             </div>
             <div>
-                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Jadwal Seni Budaya</p>
-                <p class="text-2xl font-black text-slate-900">{{ $senbudCount }}</p>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Cabang Seni Budaya</p>
+                <p class="text-2xl font-black text-slate-900">{{ $senbudCount ?? 0 }}</p>
             </div>
         </div>
     </div>
 
     <!-- Filter & Search Bar -->
-    <div class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-1.5" id="typeFilterBtns">
-            <button type="button" onclick="setFilterType('ALL')" data-type="ALL" class="filter-type-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition-all">Semua</button>
-            <button type="button" onclick="setFilterType('ESKUL')" data-type="ESKUL" class="filter-type-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Ekstrakurikuler</button>
-            <button type="button" onclick="setFilterType('SENBUD')" data-type="SENBUD" class="filter-type-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Seni Budaya</button>
-            <button type="button" onclick="setFilterType('PRAMUKA')" data-type="PRAMUKA" class="filter-type-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all">Pramuka</button>
+    <form method="GET" action="/admin/schedules" class="bg-white rounded-3xl border border-slate-200/80 p-4 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+            @foreach(['ALL' => 'Semua', 'ESKUL' => 'Ekstrakurikuler', 'SENBUD' => 'Seni Budaya', 'PRODUKTIF' => 'Produktif', 'PRAMUKA' => 'Pramuka'] as $tKey => $tLabel)
+                <button type="submit" name="type" value="{{ $tKey }}" class="px-3.5 py-1.5 rounded-xl text-xs transition-all {{ $typeFilter === $tKey ? 'font-extrabold bg-slate-900 text-white' : 'font-bold bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                    {{ $tLabel }}
+                </button>
+            @endforeach
         </div>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <select id="filterEskulSelect" onchange="applyScheduleFilters()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none">
-                <option value="">Semua Cabang</option>
-                @foreach($safeEskuls as $es)
-                    <option value="{{ $es->id }}">{{ $es->name }}</option>
+            <select name="day" onchange="this.form.submit()" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 focus:outline-none">
+                <option value="">Semua Hari</option>
+                @foreach($daysMap as $dNum => $dName)
+                    <option value="{{ $dNum }}" @selected((string)$dayFilter === (string)$dNum)>Setiap {{ $dName }}</option>
                 @endforeach
             </select>
-            <div class="relative">
-                <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                <input type="text" id="scheduleSearchInput" oninput="applyScheduleFilters()" placeholder="Cari cabang, instruktur, lokasi..." class="pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none w-full sm:w-60" />
+            <div class="relative flex items-center gap-1.5">
+                <div class="relative flex-1">
+                    <i class="bi bi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" name="search" value="{{ $search }}" placeholder="Cari cabang, instruktur, lokasi..." class="pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none w-full sm:w-56" />
+                </div>
+                <button type="submit" class="px-3.5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold">Cari</button>
             </div>
         </div>
-    </div>
+    </form>
 
-    <!-- Schedules Table -->
+    <!-- Weekly Schedules Table -->
     <div class="bg-white rounded-3xl border border-slate-200/80 shadow-xs overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-slate-50/80 border-b border-slate-200/80 text-[10px] font-black text-slate-500 uppercase tracking-wider">
-                        <th class="px-4 py-3.5">Tanggal</th>
-                        <th class="px-4 py-3.5">Waktu</th>
+                        <th class="px-4 py-3.5">Hari Rutin</th>
+                        <th class="px-4 py-3.5">Jam Kegiatan</th>
                         <th class="px-4 py-3.5">Cabang Kegiatan</th>
                         <th class="px-4 py-3.5">Kategori</th>
                         <th class="px-4 py-3.5">Instruktur</th>
                         <th class="px-4 py-3.5">Lokasi / Ruangan</th>
-                        <th class="px-4 py-3.5">Materi</th>
+                        <th class="px-4 py-3.5">Status Hari Ini</th>
                         <th class="px-4 py-3.5 text-right">Aksi</th>
                     </tr>
                 </thead>
-                <tbody id="schedulesTableBody" class="divide-y divide-slate-100 text-xs">
-                    @forelse($safeSchedules as $sch)
+                <tbody class="divide-y divide-slate-100 text-xs">
+                    @forelse($safeSchedules as $eskul)
                         @php
-                            $eskulType = $sch->eskul->type ?? 'ESKUL';
-                            $eskulName = $sch->eskul->name ?? '-';
-                            $instName = $sch->eskul->instruktur->name ?? 'Belum ada';
-                            $start = $sch->start_time ? substr($sch->start_time, 0, 5) : '15:00';
-                            $end = $sch->end_time ? substr($sch->end_time, 0, 5) : '17:00';
-                            $schPayload = [
-                                'id' => $sch->id,
-                                'eskul_id' => $sch->eskul_id,
-                                'activity_date' => $sch->activity_date,
-                                'start_time' => $start,
-                                'end_time' => $end,
-                                'location' => $sch->location ?? '',
-                                'material_text' => $sch->material_text ?? '',
+                            $start = $eskul->start_time ? substr((string)$eskul->start_time, 0, 5) : '-';
+                            $end = $eskul->end_time ? substr((string)$eskul->end_time, 0, 5) : '-';
+                            $isLiveNow = $eskul->isWithinActiveWindow();
+                            $payload = [
+                                'id' => $eskul->id,
+                                'name' => $eskul->name,
+                                'day_of_week' => $eskul->day_of_week ?? '',
+                                'start_time' => $start !== '-' ? $start : '15:00',
+                                'end_time' => $end !== '-' ? $end : '17:00',
+                                'location' => $eskul->location ?? '',
                             ];
                         @endphp
-                        <tr
-                            class="schedule-row hover:bg-slate-50/70 transition-colors"
-                            data-eskul-id="{{ $sch->eskul_id }}"
-                            data-type="{{ $eskulType }}"
-                            data-search="{{ strtolower($eskulName . ' ' . $instName . ' ' . ($sch->location ?? '') . ' ' . ($sch->material_text ?? '') . ' ' . $sch->activity_date) }}"
-                        >
-                            <td class="px-4 py-3.5 font-bold text-slate-800 whitespace-nowrap">
-                                {{ \Carbon\Carbon::parse($sch->activity_date)->translatedFormat('d M Y') }}
+                        <tr class="hover:bg-slate-50/70 transition-colors">
+                            <td class="px-4 py-3.5 whitespace-nowrap">
+                                @if($eskul->day_of_week)
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-sky-50 text-[#0077b6] border border-sky-200/80 rounded-lg font-extrabold text-[11px]">
+                                        <i class="bi bi-arrow-repeat"></i> Setiap {{ $eskul->day_name }}
+                                    </span>
+                                @else
+                                    <span class="px-2.5 py-1 bg-slate-100 text-slate-500 rounded-lg font-semibold text-[11px]">Belum diatur</span>
+                                @endif
                             </td>
-                            <td class="px-4 py-3.5 font-mono text-slate-600 whitespace-nowrap">{{ $start }} - {{ $end }}</td>
-                            <td class="px-4 py-3.5 font-black text-slate-900">{{ $eskulName }}</td>
+                            <td class="px-4 py-3.5 font-mono text-slate-700 whitespace-nowrap">
+                                {{ ($start !== '-' && $end !== '-') ? ($start . ' - ' . $end . ' WIB') : '-' }}
+                            </td>
                             <td class="px-4 py-3.5">
-                                @if($eskulType === 'SENBUD')
+                                <div class="font-black text-slate-900">{{ $eskul->name }}</div>
+                                <div class="text-[10px] text-slate-400">{{ $eskul->students_count ?? 0 }} Siswa • {{ $eskul->schedules_count ?? 0 }} Pertemuan</div>
+                            </td>
+                            <td class="px-4 py-3.5 whitespace-nowrap">
+                                @if($eskul->type === 'SENBUD')
                                     <span class="px-2 py-0.5 bg-purple-50 text-purple-700 rounded-md font-bold text-[10px]">SENBUD</span>
-                                @elseif($eskulType === 'PRAMUKA')
+                                @elseif($eskul->type === 'PRAMUKA')
                                     <span class="px-2 py-0.5 bg-amber-50 text-amber-700 rounded-md font-bold text-[10px]">PRAMUKA</span>
+                                @elseif($eskul->type === 'PRODUKTIF')
+                                    <span class="px-2 py-0.5 bg-emerald-50 text-emerald-700 rounded-md font-bold text-[10px]">PRODUKTIF</span>
                                 @else
                                     <span class="px-2 py-0.5 bg-sky-50 text-sky-700 rounded-md font-bold text-[10px]">ESKUL</span>
                                 @endif
                             </td>
-                            <td class="px-4 py-3.5 text-slate-700 font-semibold">{{ $instName }}</td>
-                            <td class="px-4 py-3.5 text-slate-600">{{ $sch->location ?: '-' }}</td>
-                            <td class="px-4 py-3.5 text-slate-500 max-w-[200px] truncate">{{ $sch->material_text ?: '-' }}</td>
+                            <td class="px-4 py-3.5 text-slate-700 font-semibold">{{ $eskul->instruktur->name ?? 'Belum ada' }}</td>
+                            <td class="px-4 py-3.5 text-slate-600">{{ $eskul->location ?: '-' }}</td>
+                            <td class="px-4 py-3.5 whitespace-nowrap">
+                                @if($isLiveNow)
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-black">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-ping"></span> Presensi Dibuka
+                                    </span>
+                                @elseif($eskul->day_of_week)
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 text-slate-600 rounded-full text-[10px] font-bold">
+                                        <i class="bi bi-lock-fill"></i> Terjadwal
+                                    </span>
+                                @else
+                                    <span class="text-slate-400 text-[11px]">-</span>
+                                @endif
+                            </td>
                             <td class="px-4 py-3.5 text-right whitespace-nowrap">
                                 <div class="inline-flex items-center gap-1.5">
-                                    <button type="button" onclick='openEditScheduleModal(@json($schPayload))' class="p-2 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg transition-all" title="Ubah Jadwal">
+                                    <a href="/riwayat-pertemuan?eskul_id={{ $eskul->id }}" class="px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-[11px] font-bold transition-all" title="Lihat Riwayat Tanggal">
+                                        <i class="bi bi-clock-history"></i> Riwayat
+                                    </a>
+                                    <button type="button" onclick='openEditScheduleModal(@json($payload))' class="p-2 bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-lg transition-all" title="Atur / Ubah Hari & Jam">
                                         <i class="bi bi-pencil-square"></i>
                                     </button>
-                                    <form method="POST" action="/admin/schedules/{{ $sch->id }}" onsubmit="return confirm('Yakin ingin menghapus jadwal &quot;{{ addslashes($eskulName) }}&quot; pada tanggal {{ $sch->activity_date }}? Data presensi terkait juga akan dihapus.');" class="inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition-all" title="Hapus Jadwal">
-                                            <i class="bi bi-trash3"></i>
-                                        </button>
-                                    </form>
+                                    @if($eskul->day_of_week)
+                                        <form method="POST" action="/admin/schedules/{{ $eskul->id }}" onsubmit="return confirm('Kosongkan jadwal mingguan &quot;{{ addslashes($eskul->name) }}&quot;? Riwayat presensi lama tetap tersimpan.');" class="inline">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="p-2 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg transition-all" title="Kosongkan Jadwal Rutin">
+                                                <i class="bi bi-trash3"></i>
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>
@@ -183,7 +215,7 @@
                         <tr>
                             <td colspan="8" class="px-4 py-12 text-center text-slate-400">
                                 <i class="bi bi-calendar-x text-3xl block mb-2"></i>
-                                <span class="text-xs font-bold">Belum ada jadwal kegiatan tercatat.</span>
+                                <span class="text-xs font-bold">Belum ada cabang kegiatan ditemukan.</span>
                             </td>
                         </tr>
                     @endforelse
@@ -202,7 +234,7 @@
 <div id="helpScheduleModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
-            <h3 class="text-base font-black text-slate-900">Format Import Excel Jadwal</h3>
+            <h3 class="text-base font-black text-slate-900">Format Import Excel Jadwal Rutin</h3>
             <button type="button" onclick="closeHelpModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs">
                 <i class="bi bi-x-lg"></i>
             </button>
@@ -210,8 +242,8 @@
         <div class="text-xs text-slate-600 space-y-2 leading-relaxed">
             <p>Siapkan file Excel/CSV dengan header kolom pada baris pertama:</p>
             <ul class="list-disc pl-5 space-y-1 font-medium">
-                <li><strong>eskul</strong> : Nama cabang Ekstrakurikuler / Seni Budaya (harus sesuai Master Eskul).</li>
-                <li><strong>tanggal</strong> : Format YYYY-MM-DD (contoh: 2026-11-15).</li>
+                <li><strong>eskul</strong> : Nama cabang Ekstrakurikuler / Senbud / Produktif / Pramuka.</li>
+                <li><strong>hari</strong> : Nama hari rutin (Senin, Selasa, Rabu, Kamis, Jumat, Sabtu, Minggu).</li>
                 <li><strong>jam_mulai</strong> : Format HH:MM (contoh: 15:00).</li>
                 <li><strong>jam_selesai</strong> : Format HH:MM (contoh: 17:00).</li>
                 <li><strong>lokasi</strong> : Nama ruangan atau lapangan.</li>
@@ -221,13 +253,13 @@
     </div>
 </div>
 
-<!-- CREATE SCHEDULE MODAL -->
+<!-- CREATE / SET WEEKLY SCHEDULE MODAL -->
 <div id="createScheduleModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-4 shadow-2xl">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
-                <h3 class="text-base font-black text-slate-900">Tambah Jadwal Pertemuan</h3>
-                <p class="text-[11px] text-slate-400">Buat sesi baru untuk kegiatan ekstrakurikuler / seni budaya.</p>
+                <h3 class="text-base font-black text-slate-900">Atur Jadwal Rutin Mingguan</h3>
+                <p class="text-[11px] text-slate-400">Sekali diatur, sesi akan aktif otomatis tiap minggu pada hari yang dipilih.</p>
             </div>
             <button type="button" onclick="closeCreateScheduleModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs">
                 <i class="bi bi-x-lg"></i>
@@ -237,17 +269,21 @@
         <form method="POST" action="/admin/schedules" class="space-y-3.5 text-xs">
             @csrf
             <div>
-                <label class="font-bold text-slate-700">Cabang Ekstrakurikuler / Seni Budaya</label>
+                <label class="font-bold text-slate-700">Cabang Eskul / Senbud / Produktif</label>
                 <select name="eskul_id" required class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/20">
                     @foreach($safeEskuls as $es)
-                        <option value="{{ $es->id }}">{{ $es->name }} ({{ $es->type }}) — Pengampu: {{ $es->instruktur->name ?? 'Belum ada' }}</option>
+                        <option value="{{ $es->id }}">{{ $es->name }} ({{ $es->type }}) — {{ $es->instruktur->name ?? 'Belum ada' }}</option>
                     @endforeach
                 </select>
             </div>
 
             <div>
-                <label class="font-bold text-slate-700">Tanggal Kegiatan Pertemuan</label>
-                <input type="date" name="activity_date" required value="{{ date('Y-m-d') }}" class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/20" />
+                <label class="font-bold text-slate-700">Hari Rutin Setiap Minggu</label>
+                <select name="day_of_week" required class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/20">
+                    @foreach($daysMap as $dNum => $dName)
+                        <option value="{{ $dNum }}">Setiap Hari {{ $dName }}</option>
+                    @endforeach
+                </select>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
@@ -268,19 +304,19 @@
 
             <div class="flex gap-2.5 pt-3">
                 <button type="button" onclick="closeCreateScheduleModal()" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 rounded-xl font-bold text-slate-600 transition-colors">Batal</button>
-                <button type="submit" class="flex-1 py-2.5 bg-[#0077b6] hover:bg-[#004e7c] text-white rounded-xl font-extrabold shadow-md shadow-sky-900/20 transition-all">Simpan Jadwal</button>
+                <button type="submit" class="flex-1 py-2.5 bg-[#0077b6] hover:bg-[#004e7c] text-white rounded-xl font-extrabold shadow-md shadow-sky-900/20 transition-all">Simpan Jadwal Rutin</button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- EDIT SCHEDULE MODAL -->
+<!-- EDIT WEEKLY SCHEDULE MODAL -->
 <div id="editScheduleModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 space-y-4 shadow-2xl">
         <div class="flex items-center justify-between pb-3 border-b border-slate-100">
             <div>
-                <h3 class="text-base font-black text-slate-900">Ubah Sesi Jadwal Pertemuan</h3>
-                <p class="text-[11px] text-slate-400">Edit tanggal, jam, atau ruangan sesi.</p>
+                <h3 class="text-base font-black text-slate-900">Ubah Jadwal Rutin Mingguan</h3>
+                <p id="edit_sch_subtitle" class="text-[11px] text-slate-500 font-semibold"></p>
             </div>
             <button type="button" onclick="closeEditScheduleModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-xs">
                 <i class="bi bi-x-lg"></i>
@@ -290,18 +326,15 @@
         <form id="editScheduleForm" method="POST" action="" class="space-y-3.5 text-xs">
             @csrf
             @method('PUT')
-            <div>
-                <label class="font-bold text-slate-700">Cabang Ekstrakurikuler / Seni Budaya</label>
-                <select id="edit_sch_eskul_id" name="eskul_id" required class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/20">
-                    @foreach($safeEskuls as $es)
-                        <option value="{{ $es->id }}">{{ $es->name }} ({{ $es->type }}) — Pengampu: {{ $es->instruktur->name ?? 'Belum ada' }}</option>
-                    @endforeach
-                </select>
-            </div>
+            <input type="hidden" id="edit_sch_eskul_id" name="eskul_id" value="" />
 
             <div>
-                <label class="font-bold text-slate-700">Tanggal Kegiatan Pertemuan</label>
-                <input type="date" id="edit_sch_date" name="activity_date" required class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/20" />
+                <label class="font-bold text-slate-700">Hari Rutin Setiap Minggu</label>
+                <select id="edit_sch_day" name="day_of_week" required class="w-full mt-1 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/20">
+                    @foreach($daysMap as $dNum => $dName)
+                        <option value="{{ $dNum }}">Setiap Hari {{ $dName }}</option>
+                    @endforeach
+                </select>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
@@ -329,49 +362,18 @@
 </div>
 
 <script>
-    let currentFilterType = 'ALL';
-
-    function setFilterType(type) {
-        currentFilterType = type;
-        document.querySelectorAll('.filter-type-btn').forEach(btn => {
-            if (btn.dataset.type === type) {
-                btn.className = 'filter-type-btn px-3.5 py-1.5 rounded-xl text-xs font-extrabold bg-slate-900 text-white transition-all';
-            } else {
-                btn.className = 'filter-type-btn px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-all';
-            }
-        });
-        applyScheduleFilters();
-    }
-
-    function applyScheduleFilters() {
-        const eskulId = document.getElementById('filterEskulSelect').value;
-        const q = document.getElementById('scheduleSearchInput').value.toLowerCase().trim();
-        document.querySelectorAll('.schedule-row').forEach(row => {
-            const matchType = currentFilterType === 'ALL' || row.dataset.type === currentFilterType;
-            const matchEskul = !eskulId || row.dataset.eskulId === eskulId;
-            const matchSearch = !q || row.dataset.search.includes(q);
-            row.classList.toggle('hidden', !(matchType && matchEskul && matchSearch));
-        });
-    }
-
-    function exportSchedules() {
-        const eskulId = document.getElementById('filterEskulSelect').value;
-        let url = '/admin/export/schedules';
-        if (eskulId) url += '?eskul_id=' + encodeURIComponent(eskulId);
-        window.location.href = url;
-    }
-
     function openHelpModal() { document.getElementById('helpScheduleModal').classList.remove('hidden'); }
     function closeHelpModal() { document.getElementById('helpScheduleModal').classList.add('hidden'); }
     function openCreateScheduleModal() { document.getElementById('createScheduleModal').classList.remove('hidden'); }
     function closeCreateScheduleModal() { document.getElementById('createScheduleModal').classList.add('hidden'); }
-    function openEditScheduleModal(sch) {
-        document.getElementById('editScheduleForm').action = '/admin/schedules/' + sch.id;
-        document.getElementById('edit_sch_eskul_id').value = sch.eskul_id || '';
-        document.getElementById('edit_sch_date').value = sch.activity_date || '';
-        document.getElementById('edit_sch_start').value = sch.start_time || '15:00';
-        document.getElementById('edit_sch_end').value = sch.end_time || '17:00';
-        document.getElementById('edit_sch_location').value = sch.location || '';
+    function openEditScheduleModal(item) {
+        document.getElementById('editScheduleForm').action = '/admin/schedules/' + item.id;
+        document.getElementById('edit_sch_eskul_id').value = item.id;
+        document.getElementById('edit_sch_subtitle').textContent = 'Cabang: ' + item.name;
+        document.getElementById('edit_sch_day').value = item.day_of_week || '5';
+        document.getElementById('edit_sch_start').value = item.start_time || '15:00';
+        document.getElementById('edit_sch_end').value = item.end_time || '17:00';
+        document.getElementById('edit_sch_location').value = item.location || '';
         document.getElementById('editScheduleModal').classList.remove('hidden');
     }
     function closeEditScheduleModal() { document.getElementById('editScheduleModal').classList.add('hidden'); }

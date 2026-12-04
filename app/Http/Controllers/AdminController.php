@@ -11,6 +11,7 @@ use App\Imports\StudentsImport;
 use App\Imports\UsersImport;
 use App\Models\Attendance;
 use App\Models\Eskul;
+use App\Models\Pegawai;
 use App\Models\Rayon;
 use App\Models\Role;
 use App\Models\Schedule;
@@ -77,9 +78,13 @@ class AdminController extends Controller
 
     public function eskulDestroy(Eskul $eskul)
     {
+        if ($eskul->students()->exists() || $eskul->schedules()->exists() || $eskul->sanggas()->exists()) {
+            return back()->with('error', 'Ekstrakurikuler tidak dapat dihapus karena masih memiliki siswa terdaftar, jadwal, atau sangga.');
+        }
         $eskul->delete();
         Cache::forget('admin_eskuls_all');
         Cache::forget('student_clash_count');
+        Cache::forget('student_clash_ids');
         return back()->with('success', 'Ekstrakurikuler berhasil dihapus.');
     }
 
@@ -132,38 +137,16 @@ class AdminController extends Controller
         $senbudOptions = $eskuls->filter(fn($e) => $e->type === 'SENBUD')->values();
         $produktifOptions = $eskuls->filter(fn($e) => $e->type === 'PRODUKTIF')->values();
 
-        // Detect students with clashing eskul schedules (same date & overlapping time)
-        $clashCount = Cache::remember('student_clash_count', 60, function () {
-            $multiEskulStudents = Student::has('eskuls', '>=', 2)
-                ->with('eskuls.schedules:id,eskul_id,activity_date,start_time,end_time')
-                ->get();
-            $clashStudentIds = [];
-
-            foreach ($multiEskulStudents as $s) {
-                $schedules = $s->eskuls->flatMap(fn($e) => $e->schedules);
-                $hasClash = false;
-
-                for ($i = 0; $i < $schedules->count(); $i++) {
-                    for ($j = $i + 1; $j < $schedules->count(); $j++) {
-                        $schA = $schedules[$i];
-                        $schB = $schedules[$j];
-                        if ($schA->eskul_id !== $schB->eskul_id && Schedule::isTimeOverlapping($schA, $schB)) {
-                            $clashStudentIds[] = $s->id;
-                            $hasClash = true;
-                            break;
-                        }
-                    }
-                    if ($hasClash) break;
-                }
-            }
-
-            return count(array_unique($clashStudentIds));
+        // Detect students with clashing recurring weekly schedules
+        $clashedStudentIds = Cache::remember('student_clash_ids', 60, function () {
+            return collect(Eskul::detectStudentClashes())->pluck('student_id')->unique()->values()->all();
         });
+        $clashCount = count($clashedStudentIds);
 
         $gformSpreadsheetUrl = Cache::get('gform_spreadsheet_url', '');
         $search = $search ?? '';
 
-        return view('admin.students.index', compact('students', 'rayons', 'eskuls', 'eskulOptions', 'senbudOptions', 'produktifOptions', 'clashCount', 'gformSpreadsheetUrl', 'search'));
+        return view('admin.students.index', compact('students', 'rayons', 'eskuls', 'eskulOptions', 'senbudOptions', 'produktifOptions', 'clashCount', 'clashedStudentIds', 'gformSpreadsheetUrl', 'search'));
     }
 
     public function studentStore(Request $request)
@@ -236,15 +219,23 @@ class AdminController extends Controller
         $student->eskuls()->sync($syncIds);
 
         Cache::forget('student_clash_count');
+        Cache::forget('student_clash_ids');
 
         return back()->with('success', 'Data siswa berhasil diperbarui.');
     }
 
     public function studentDestroy(Student $student)
     {
-        $student->eskuls()->detach();
-        $student->delete();
-        return back()->with('success', 'Data siswa berhasil dihapus.');
+        DB::transaction(function () use ($student) {
+            DB::table('sangga_members')->where('student_id', $student->id)->delete();
+            DB::table('sanggas')->where('pic_student_id', $student->id)->update(['pic_student_id' => null]);
+            $student->attendances()->delete();
+            $student->eskuls()->detach();
+            $student->delete();
+        });
+        Cache::forget('student_clash_count');
+        Cache::forget('student_clash_ids');
+        return back()->with('success', 'Data siswa beserta riwayat presensinya berhasil dihapus.');
     }
 
     // =========================================================
@@ -281,52 +272,250 @@ class AdminController extends Controller
 
     public function rayonDestroy(Rayon $rayon)
     {
+        if ($rayon->students()->exists()) {
+            return back()->with('error', 'Rayon tidak dapat dihapus karena masih memiliki siswa terdaftar. Pindahkan siswa terlebih dahulu.');
+        }
         $rayon->delete();
         return back()->with('success', 'Rayon berhasil dihapus.');
     }
 
     // =========================================================
-    // 4. MANAJEMEN PENGGUNA / STAF & INSTRUKTUR
+    // 4. MANAJEMEN PEGAWAI & PENGGUNA / STAF (Role -> Pegawai -> User)
     // =========================================================
+    public function pegawaiIndex(Request $request)
+    {
+        $search = trim((string) $request->get('search', ''));
+        $roleFilter = $request->get('role_id');
+
+        $query = Pegawai::with(['role', 'user'])->orderBy('nama');
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('nama', 'like', "%{$search}%")
+                    ->orWhere('nip', 'like', "%{$search}%")
+                    ->orWhere('email', 'like', "%{$search}%")
+                    ->orWhere('jabatan', 'like', "%{$search}%");
+            });
+        }
+        if (!empty($roleFilter)) {
+            $query->where('role_id', $roleFilter);
+        }
+
+        $pegawaiList = $query->paginate(10)->withQueryString();
+        $roles = Role::orderBy('id')->get();
+        $totalPegawai = Pegawai::count();
+        $withUserCount = Pegawai::has('user')->count();
+        $withoutUserCount = max(0, $totalPegawai - $withUserCount);
+
+        return view('admin.pegawai.index', compact(
+            'pegawaiList',
+            'roles',
+            'search',
+            'roleFilter',
+            'totalPegawai',
+            'withUserCount',
+            'withoutUserCount'
+        ));
+    }
+
+    public function pegawaiStore(Request $request)
+    {
+        $validated = $request->validate([
+            'nip' => 'nullable|string|max:50|unique:pegawai,nip',
+            'nama' => 'required|string|max:255',
+            'email' => 'nullable|email|max:255|unique:pegawai,email',
+            'no_hp' => 'nullable|string|max:30',
+            'jabatan' => 'nullable|string|max:100',
+            'role_id' => 'required|exists:roles,id',
+        ]);
+
+        $role = Role::find($validated['role_id']);
+        Pegawai::create([
+            'nip' => !empty($validated['nip']) ? $validated['nip'] : null,
+            'nama' => $validated['nama'],
+            'email' => !empty($validated['email']) ? $validated['email'] : null,
+            'no_hp' => !empty($validated['no_hp']) ? $validated['no_hp'] : null,
+            'jabatan' => !empty($validated['jabatan']) ? $validated['jabatan'] : ($role?->name ?? 'Pegawai'),
+            'role_id' => $validated['role_id'],
+        ]);
+
+        return back()->with('success', 'Data pegawai berhasil ditambahkan. Anda dapat membuat akun login user untuk pegawai tersebut.');
+    }
+
+    public function pegawaiUpdate(Request $request, Pegawai $pegawai)
+    {
+        $validated = $request->validate([
+            'nip' => 'nullable|string|max:50|unique:pegawai,nip,' . $pegawai->id,
+            'nama' => 'required|string|max:255',
+            'email' => 'nullable|email|max:255|unique:pegawai,email,' . $pegawai->id,
+            'no_hp' => 'nullable|string|max:30',
+            'jabatan' => 'nullable|string|max:100',
+            'role_id' => 'required|exists:roles,id',
+        ]);
+
+        $role = Role::find($validated['role_id']);
+        $pegawai->update([
+            'nip' => !empty($validated['nip']) ? $validated['nip'] : null,
+            'nama' => $validated['nama'],
+            'email' => !empty($validated['email']) ? $validated['email'] : null,
+            'no_hp' => !empty($validated['no_hp']) ? $validated['no_hp'] : null,
+            'jabatan' => !empty($validated['jabatan']) ? $validated['jabatan'] : ($role?->name ?? $pegawai->jabatan),
+            'role_id' => $validated['role_id'],
+        ]);
+
+        // Sinkronkan akun user yang terhubung ke pegawai ini
+        if ($pegawai->user) {
+            $userSync = [
+                'name' => $pegawai->nama,
+                'role_id' => $pegawai->role_id,
+            ];
+            if ($pegawai->email && !User::where('email', $pegawai->email)->where('id', '!=', $pegawai->user->id)->exists()) {
+                $userSync['email'] = $pegawai->email;
+            }
+            $pegawai->user->update($userSync);
+        }
+
+        return back()->with('success', 'Data pegawai & hak akses role berhasil diperbarui.');
+    }
+
+    public function pegawaiDestroy(Pegawai $pegawai)
+    {
+        if ($pegawai->user && $pegawai->user->id === auth()->id()) {
+            return back()->with('error', 'Anda tidak dapat menghapus data pegawai akun Anda sendiri.');
+        }
+        if ($pegawai->user) {
+            return back()->with('error', 'Pegawai masih memiliki akun User aktif. Hapus akun User terlebih dahulu pada menu Akun Pengguna.');
+        }
+
+        $pegawai->delete();
+        return back()->with('success', 'Data pegawai berhasil dihapus.');
+    }
+
+    public function pegawaiCreateUser(Request $request, Pegawai $pegawai)
+    {
+        if ($pegawai->user) {
+            return back()->with('error', 'Pegawai ini sudah memiliki akun User aktif.');
+        }
+
+        $validated = $request->validate([
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|min:6',
+        ]);
+
+        DB::transaction(function () use ($pegawai, $validated) {
+            if (!$pegawai->email) {
+                $pegawai->update(['email' => $validated['email']]);
+            }
+
+            User::create([
+                'name' => $pegawai->nama,
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'role_id' => $pegawai->role_id,
+                'pegawai_id' => $pegawai->id,
+            ]);
+        });
+
+        return back()->with('success', "Akun login user untuk {$pegawai->nama} berhasil dibuat.");
+    }
+
+    private function createPegawaiWithUser(string $name, string $email, string $password, int $roleId, ?int $existingPegawaiId = null): User
+    {
+        return DB::transaction(function () use ($name, $email, $password, $roleId, $existingPegawaiId) {
+            if ($existingPegawaiId) {
+                $pegawai = Pegawai::findOrFail($existingPegawaiId);
+                $pegawai->update([
+                    'nama' => $name ?: $pegawai->nama,
+                    'email' => $pegawai->email ?: $email,
+                    'role_id' => $roleId ?: $pegawai->role_id,
+                ]);
+            } else {
+                $role = Role::find($roleId);
+                $pegawai = Pegawai::firstOrCreate(
+                    ['email' => $email],
+                    [
+                        'nama' => $name,
+                        'jabatan' => $role?->name ?? 'Pegawai',
+                        'role_id' => $roleId,
+                    ]
+                );
+            }
+
+            return User::create([
+                'name' => $pegawai->nama,
+                'email' => $email,
+                'password' => Hash::make($password),
+                'role_id' => $pegawai->role_id ?? $roleId,
+                'pegawai_id' => $pegawai->id,
+            ]);
+        });
+    }
+
     public function userIndex()
     {
-        $users = User::with('role')->paginate(10)->withQueryString();
-        $roles = Role::all();
-        return view('admin.users.index', compact('users', 'roles'));
+        $users = User::with(['role', 'pegawai.role'])->paginate(10)->withQueryString();
+        $roles = Role::orderBy('id')->get();
+        $availablePegawai = Pegawai::with('role')->doesntHave('user')->orderBy('nama')->get();
+        $allPegawai = Pegawai::with('role')->orderBy('nama')->get();
+
+        return view('admin.users.index', compact('users', 'roles', 'availablePegawai', 'allPegawai'));
     }
 
     public function userStore(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'pegawai_id' => 'nullable|exists:pegawai,id',
+            'name' => 'required_without:pegawai_id|nullable|string|max:255',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|min:6',
-            'role_id' => 'required|exists:roles,id',
+            'role_id' => 'required_without:pegawai_id|nullable|exists:roles,id',
         ]);
 
-        User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'role_id' => $validated['role_id'],
-        ]);
+        $pegawai = !empty($validated['pegawai_id']) ? Pegawai::find($validated['pegawai_id']) : null;
+        if ($pegawai && $pegawai->user) {
+            return back()->with('error', 'Pegawai yang dipilih sudah memiliki akun login.');
+        }
 
-        return back()->with('success', 'Pengguna berhasil ditambahkan.');
+        $name = trim((string) ($validated['name'] ?? $pegawai?->nama ?? ''));
+        $roleId = (int) ($validated['role_id'] ?? $pegawai?->role_id ?? 3);
+
+        $this->createPegawaiWithUser(
+            $name,
+            $validated['email'],
+            $validated['password'],
+            $roleId,
+            $pegawai?->id
+        );
+
+        return back()->with('success', 'Pengguna berhasil ditambahkan dan terhubung dengan data Pegawai.');
     }
 
     public function userUpdate(Request $request, User $user)
     {
         $validated = $request->validate([
+            'pegawai_id' => 'nullable|exists:pegawai,id',
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $user->id,
             'password' => 'nullable|min:6',
             'role_id' => 'required|exists:roles,id',
         ]);
 
+        $pegawaiId = $validated['pegawai_id'] ?? $user->pegawai_id;
+        if ($pegawaiId) {
+            $pegawai = Pegawai::find($pegawaiId);
+            if ($pegawai) {
+                $pegawai->update([
+                    'nama' => $validated['name'],
+                    'role_id' => $validated['role_id'],
+                    'email' => $pegawai->email ?: $validated['email'],
+                ]);
+            }
+        }
+
         $updateData = [
             'name' => $validated['name'],
             'email' => $validated['email'],
             'role_id' => $validated['role_id'],
+            'pegawai_id' => $pegawaiId,
         ];
 
         if (!empty($validated['password'])) {
@@ -334,7 +523,7 @@ class AdminController extends Controller
         }
 
         $user->update($updateData);
-        return back()->with('success', 'Data pengguna berhasil diperbarui.');
+        return back()->with('success', 'Data pengguna & pegawai terkait berhasil diperbarui.');
     }
 
     public function userDestroy(User $user)
@@ -368,21 +557,25 @@ class AdminController extends Controller
             'password' => 'required|min:6',
         ]);
 
-        $instrukturRole = Role::whereRaw('LOWER(name) LIKE ?', ['%instruktur%'])->first() 
+        $instrukturRole = Role::whereRaw('LOWER(name) LIKE ?', ['%instruktur%'])->first()
             ?? Role::find(3);
 
-        User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'role_id' => $instrukturRole->id,
-        ]);
+        $this->createPegawaiWithUser(
+            $validated['name'],
+            $validated['email'],
+            $validated['password'],
+            (int) $instrukturRole->id
+        );
 
         return back()->with('success', 'Akun Instruktur berhasil ditambahkan.');
     }
 
     public function instructorUpdate(Request $request, User $user)
     {
+        if (!$user->isInstruktur()) {
+            return back()->with('error', 'Target pengguna bukan akun Instruktur / Pembina.');
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $user->id,
@@ -399,13 +592,22 @@ class AdminController extends Controller
         }
 
         $user->update($updateData);
+        if ($user->pegawai) {
+            $user->pegawai->update(['nama' => $validated['name']]);
+        }
         return back()->with('success', 'Data Akun Instruktur berhasil diperbarui.');
     }
 
     public function instructorDestroy(User $user)
     {
+        if (!$user->isInstruktur()) {
+            return back()->with('error', 'Target pengguna bukan akun Instruktur / Pembina.');
+        }
         if ($user->id === auth()->id()) {
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+        if ($user->eskuls()->exists()) {
+            return back()->with('error', 'Akun instruktur tidak dapat dihapus karena masih mengampu cabang eskul. Ganti pengampu eskul terlebih dahulu.');
         }
         $user->delete();
         return back()->with('success', 'Akun Instruktur berhasil dihapus.');
@@ -426,68 +628,131 @@ class AdminController extends Controller
             ->orWhereRaw('LOWER(name) LIKE ?', ['%ps%'])
             ->first() ?? Role::find(4);
 
-        User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => Hash::make($validated['password']),
-            'role_id' => $psRole->id,
-        ]);
+        $this->createPegawaiWithUser(
+            $validated['name'],
+            $validated['email'],
+            $validated['password'],
+            (int) $psRole->id
+        );
 
         return back()->with('success', 'Akun Guru Pembimbing Siswa (PS) berhasil dibuat.');
     }
 
     // =========================================================
-    // 5. MANAJEMEN JADWAL GLOBAL & RUANGAN
+    // 5. MANAJEMEN JADWAL RUTIN MINGGUAN (PER HARI) & RUANGAN
     // =========================================================
-    public function scheduleIndex()
+    public function scheduleIndex(Request $request)
     {
-        $totalSchedules = Schedule::count();
-        $eskulCount = Schedule::whereHas('eskul', fn($q) => $q->where('type', 'ESKUL'))->count();
-        $senbudCount = Schedule::whereHas('eskul', fn($q) => $q->where('type', 'SENBUD'))->count();
-        $schedules = Schedule::with(['eskul.instruktur', 'attendances', 'sanggaRooms.sangga'])
-            ->orderBy('activity_date', 'desc')
+        $typeFilter = strtoupper((string) $request->get('type', 'ALL'));
+        $dayFilter = $request->get('day');
+        $search = trim((string) $request->get('search', ''));
+
+        $totalEskuls = Eskul::count();
+        $totalScheduled = Eskul::whereNotNull('day_of_week')->count();
+        $eskulCount = Eskul::whereIn('type', ['ESKUL', 'PRAMUKA', 'PRODUKTIF'])->whereNotNull('day_of_week')->count();
+        $senbudCount = Eskul::where('type', 'SENBUD')->whereNotNull('day_of_week')->count();
+
+        $query = Eskul::with('instruktur')->withCount(['students', 'schedules']);
+        if ($typeFilter !== 'ALL' && in_array($typeFilter, ['ESKUL', 'SENBUD', 'PRAMUKA', 'PRODUKTIF'])) {
+            $query->where('type', $typeFilter);
+        }
+        if (!empty($dayFilter) && is_numeric($dayFilter)) {
+            $query->where('day_of_week', (int) $dayFilter);
+        }
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('location', 'like', "%{$search}%")
+                    ->orWhereHas('instruktur', fn($iq) => $iq->where('name', 'like', "%{$search}%"));
+            });
+        }
+
+        $schedules = $query->orderByRaw('CASE WHEN day_of_week IS NULL THEN 8 ELSE day_of_week END')
+            ->orderBy('name')
             ->paginate(10)
             ->withQueryString();
-        $eskuls = Eskul::with(['instruktur'])->withCount('students')->get();
-        return view('admin.schedules.index', compact('schedules', 'eskuls', 'totalSchedules', 'eskulCount', 'senbudCount'));
+
+        $eskuls = Eskul::with('instruktur')->orderBy('name')->get();
+
+        return view('admin.schedules.index', compact(
+            'schedules',
+            'eskuls',
+            'totalEskuls',
+            'totalScheduled',
+            'eskulCount',
+            'senbudCount',
+            'typeFilter',
+            'dayFilter',
+            'search'
+        ));
     }
 
     public function scheduleStore(Request $request)
     {
         $validated = $request->validate([
             'eskul_id' => 'required|exists:eskuls,id',
-            'activity_date' => 'required|date',
+            'day_of_week' => 'required|integer|min:1|max:7',
             'start_time' => 'required',
-            'end_time' => 'required',
+            'end_time' => 'required|after:start_time',
             'location' => 'required|string|max:100',
-            'material_text' => 'nullable|string',
+        ], [
+            'end_time.after' => 'Jam selesai harus lebih lambat dari jam mulai.',
         ]);
 
-        Schedule::create($validated);
-        return back()->with('success', 'Jadwal kegiatan berhasil ditambahkan. Instruktur pengampu kini dapat mulai mengabsenkan siswa pada sesi tersebut.');
+        $eskul = Eskul::findOrFail($validated['eskul_id']);
+        $eskul->update([
+            'day_of_week' => (int) $validated['day_of_week'],
+            'start_time' => $validated['start_time'],
+            'end_time' => $validated['end_time'],
+            'location' => $validated['location'],
+        ]);
+        $eskul->ensureTodaySchedule();
+
+        Cache::forget('student_clash_count');
+        Cache::forget('student_clash_ids');
+        return back()->with('success', "Jadwal rutin {$eskul->name} berhasil diatur untuk setiap hari {$eskul->day_name}.");
     }
 
-    public function scheduleUpdate(Request $request, Schedule $schedule)
+    public function scheduleUpdate(Request $request, $id)
     {
         $validated = $request->validate([
-            'eskul_id' => 'required|exists:eskuls,id',
-            'activity_date' => 'required|date',
+            'eskul_id' => 'nullable|exists:eskuls,id',
+            'day_of_week' => 'required|integer|min:1|max:7',
             'start_time' => 'required',
-            'end_time' => 'required',
+            'end_time' => 'required|after:start_time',
             'location' => 'required|string|max:100',
-            'material_text' => 'nullable|string',
+        ], [
+            'end_time.after' => 'Jam selesai harus lebih lambat dari jam mulai.',
         ]);
 
-        $schedule->update($validated);
-        return back()->with('success', 'Jadwal kegiatan berhasil diperbarui.');
+        $targetEskulId = $validated['eskul_id'] ?? $id;
+        $eskul = Eskul::findOrFail($targetEskulId);
+        $eskul->update([
+            'day_of_week' => (int) $validated['day_of_week'],
+            'start_time' => $validated['start_time'],
+            'end_time' => $validated['end_time'],
+            'location' => $validated['location'],
+        ]);
+        $eskul->ensureTodaySchedule();
+
+        Cache::forget('student_clash_count');
+        Cache::forget('student_clash_ids');
+        return back()->with('success', "Jadwal rutin {$eskul->name} berhasil diperbarui ({$eskul->day_name}).");
     }
 
-    public function scheduleDestroy(Schedule $schedule)
+    public function scheduleDestroy($id)
     {
-        $schedule->sanggaRooms()->delete();
-        $schedule->attendances()->delete();
-        $schedule->delete();
-        return back()->with('success', 'Jadwal berhasil dihapus.');
+        $eskul = Eskul::findOrFail($id);
+        $eskul->update([
+            'day_of_week' => null,
+            'start_time' => null,
+            'end_time' => null,
+            'location' => null,
+        ]);
+
+        Cache::forget('student_clash_count');
+        Cache::forget('student_clash_ids');
+        return back()->with('success', "Jadwal rutin mingguan {$eskul->name} berhasil dikosongkan (riwayat presensi lama tetap aman).");
     }
 
     // =========================================================
@@ -624,8 +889,7 @@ class AdminController extends Controller
         $csvUrl = "https://docs.google.com/spreadsheets/d/{$sheetId}/export?format=csv&gid={$gid}";
 
         try {
-            $response = Http::withoutVerifying()
-                ->timeout(25)
+            $response = Http::timeout(25)
                 ->withHeaders([
                     'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
                 ])
@@ -831,67 +1095,7 @@ class AdminController extends Controller
     // =========================================================
     public function clashDetection()
     {
-        // Find students enrolled in multiple eskuls with overlapping date & time
-        $clashes = [];
-
-        $students = Student::has('eskuls', '>=', 2)
-            ->with(['rayon', 'eskuls.schedules'])
-            ->get();
-
-        foreach ($students as $student) {
-            $eskulSchedules = [];
-            foreach ($student->eskuls as $eskul) {
-                foreach ($eskul->schedules as $schedule) {
-                    $eskulSchedules[] = [
-                        'eskul' => $eskul,
-                        'schedule' => $schedule,
-                    ];
-                }
-            }
-
-            $clashesByDate = [];
-            $count = count($eskulSchedules);
-            for ($i = 0; $i < $count; $i++) {
-                for ($j = $i + 1; $j < $count; $j++) {
-                    $itemA = $eskulSchedules[$i];
-                    $itemB = $eskulSchedules[$j];
-
-                    if ($itemA['eskul']->id === $itemB['eskul']->id) {
-                        continue;
-                    }
-
-                    if (Schedule::isTimeOverlapping($itemA['schedule'], $itemB['schedule'])) {
-                        $date = $itemA['schedule']->activity_date;
-                        if (!isset($clashesByDate[$date])) {
-                            $clashesByDate[$date] = [];
-                        }
-                        foreach ([$itemA, $itemB] as $item) {
-                            $sch = $item['schedule'];
-                            $key = $item['eskul']->id . '-' . $sch->id;
-                            $clashesByDate[$date][$key] = [
-                                'eskul_name' => $item['eskul']->name,
-                                'time' => substr((string) $sch->start_time, 0, 5) . ' - ' . substr((string) $sch->end_time, 0, 5),
-                                'location' => $sch->location,
-                            ];
-                        }
-                    }
-                }
-            }
-
-            foreach ($clashesByDate as $date => $eskulMap) {
-                if (count($eskulMap) > 1) {
-                    $clashes[] = [
-                        'student_id' => $student->id,
-                        'student_name' => $student->name,
-                        'student_nis' => $student->nis,
-                        'rayon' => $student->rayon ? $student->rayon->name : '-',
-                        'date' => Carbon::parse($date)->translatedFormat('d F Y'),
-                        'raw_date' => $date,
-                        'conflicting_eskuls' => array_values($eskulMap),
-                    ];
-                }
-            }
-        }
+        $clashes = Eskul::detectStudentClashes();
 
         $totalClashes = count($clashes);
         $uniqueStudents = collect($clashes)->pluck('student_id')->unique()->count();

@@ -4,8 +4,10 @@ use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InstrukturController;
+use App\Http\Controllers\KesiswaanController;
 use App\Http\Controllers\PSController;
 use App\Http\Controllers\PublicPortalController;
+use App\Http\Controllers\RiwayatPertemuanController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,8 +25,9 @@ use Illuminate\Support\Facades\Route;
 // 1. PUBLIC ROUTES (Siswa & Pengunjung)
 // ==========================================
 Route::get('/', [PublicPortalController::class, 'index'])->name('home');
-Route::get('/api/cek-presensi', [PublicPortalController::class, 'cekPresensi'])->name('api.cek-presensi');
-Route::get('/api/eskul/{id}', [PublicPortalController::class, 'getEskulDetail'])->name('api.eskul-detail');
+Route::get('/kehadiran', [PublicPortalController::class, 'kehadiran'])->name('public.kehadiran');
+Route::get('/api/cek-presensi', [PublicPortalController::class, 'cekPresensi'])->middleware('throttle:30,1')->name('api.cek-presensi');
+Route::get('/api/eskul/{id}', [PublicPortalController::class, 'getEskulDetail'])->middleware('throttle:30,1')->name('api.eskul-detail');
 
 // ==========================================
 // 2. AUTHENTICATION ROUTES (Petugas & Staf)
@@ -47,6 +50,10 @@ Route::middleware('auth')->group(function () {
     
     // Unified Dashboard Entry Point
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Riwayat Pertemuan per Tanggal (Semua Role; Edit hanya Admin)
+    Route::get('/riwayat-pertemuan', [RiwayatPertemuanController::class, 'index'])->name('riwayat.index');
+    Route::get('/riwayat-pertemuan/{schedule_id}', [RiwayatPertemuanController::class, 'show'])->name('riwayat.show');
 
     // ------------------------------------------
     // A. Role: ADMIN / KOORDINATOR KESISWAAN
@@ -76,6 +83,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/instructors', [AdminController::class, 'instructorStore'])->name('instructors.store');
         Route::put('/instructors/{user}', [AdminController::class, 'instructorUpdate'])->name('instructors.update');
         Route::delete('/instructors/{user}', [AdminController::class, 'instructorDestroy'])->name('instructors.destroy');
+
+        // Master Data Pegawai (antara Role & User)
+        Route::get('/pegawai', [AdminController::class, 'pegawaiIndex'])->name('pegawai.index');
+        Route::post('/pegawai', [AdminController::class, 'pegawaiStore'])->name('pegawai.store');
+        Route::put('/pegawai/{pegawai}', [AdminController::class, 'pegawaiUpdate'])->name('pegawai.update');
+        Route::delete('/pegawai/{pegawai}', [AdminController::class, 'pegawaiDestroy'])->name('pegawai.destroy');
+        Route::post('/pegawai/{pegawai}/create-user', [AdminController::class, 'pegawaiCreateUser'])->name('pegawai.create-user');
 
         // Master Data Pengguna / Staf
         Route::get('/users', [AdminController::class, 'userIndex'])->name('users.index');
@@ -145,6 +159,10 @@ Route::middleware('auth')->group(function () {
     // C. Role: PEMBIMBING SISWA (PS) / GURU / LABORAN
     // ------------------------------------------
     Route::middleware('role:ps,pembimbing,guru,laboran,admin')->prefix('ps')->name('ps.')->group(function () {
+        // Halaman Khusus PS: Portal Kehadiran Siswa Rayon (Patokan Kesiswaan + Update PS)
+        Route::get('/kehadiran', [PSController::class, 'kehadiranIndex'])->name('kehadiran');
+        Route::post('/kehadiran/{attendance}', [PSController::class, 'kehadiranUpdate'])->name('kehadiran.update');
+
         // Pantau Kehadiran Siswa Rayon Bimbingan
         Route::get('/monitoring-rayon', [PSController::class, 'monitoringRayon'])->name('rayon.monitoring');
         Route::get('/rayon', [PSController::class, 'monitoringRayon'])->name('rayon.index');
@@ -156,6 +174,17 @@ Route::middleware('auth')->group(function () {
         // Laporan Keaktifan Siswa Rayon
         Route::get('/laporan', [PSController::class, 'laporanRayon'])->name('laporan.index');
         Route::get('/export', [PSController::class, 'exportRayon'])->name('rayon.export');
+    });
+
+    // ------------------------------------------
+    // D. Role: BAGIAN KESISWAAN (Patokan Awal Kehadiran)
+    // ------------------------------------------
+    Route::middleware('role:kesiswaan,admin,koordinator')->prefix('kesiswaan')->name('kesiswaan.')->group(function () {
+        Route::get('/patokan-kehadiran', [KesiswaanController::class, 'index'])->name('patokan.index');
+        Route::post('/patokan-kehadiran', [KesiswaanController::class, 'store'])->name('patokan.store');
+        Route::post('/import', [KesiswaanController::class, 'importExcel'])->name('import');
+        Route::get('/template', [KesiswaanController::class, 'downloadTemplate'])->name('template');
+        Route::get('/rekap', [KesiswaanController::class, 'rekap'])->name('rekap');
     });
 
 });

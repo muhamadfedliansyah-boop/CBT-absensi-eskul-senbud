@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exports;
 
-use App\Models\Schedule;
+use App\Models\Eskul;
 use Illuminate\Support\Enumerable;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -22,14 +22,13 @@ class SchedulesExport implements FromCollection, WithHeadings, WithMapping, With
 
     public function collection(): Enumerable
     {
-
-        $query = Schedule::with(['eskul.instruktur', 'attendances']);
+        $query = Eskul::with('instruktur')->withCount(['students', 'schedules']);
 
         if ($this->eskulId) {
-            $query->where('eskul_id', $this->eskulId);
+            $query->where('id', $this->eskulId);
         }
 
-        return $query->orderBy('activity_date', 'desc')->get();
+        return $query->orderByRaw('CASE WHEN day_of_week IS NULL THEN 8 ELSE day_of_week END')->orderBy('name')->get();
     }
 
     public function headings(): array
@@ -39,48 +38,40 @@ class SchedulesExport implements FromCollection, WithHeadings, WithMapping, With
             'Nama Ekstrakurikuler / Senbud',
             'Tipe Kegiatan',
             'Instruktur Pengampu',
-            'Tanggal Kegiatan (YYYY-MM-DD)',
+            'Hari Rutin Mingguan',
             'Jam Mulai',
             'Jam Selesai',
             'Ruangan / Lokasi',
-            'Topik / Materi Pembelajaran',
-            'Total Hadir',
-            'Total Siswa Terdaftar Presensi',
-            'Status Presensi',
+            'Jumlah Anggota',
+            'Total Pertemuan Tercatat',
         ];
     }
 
-    public function map($schedule): array
+    public function map($eskul): array
     {
         static $counter = 0;
         $counter++;
 
-        $totalAtt = $schedule->attendances ? $schedule->attendances->count() : 0;
-        $hadirCount = $schedule->attendances ? $schedule->attendances->where('status', 'HADIR')->count() : 0;
-        $status = $totalAtt > 0 ? "SUDAH DIABSEN ({$hadirCount}/{$totalAtt} Hadir)" : "BELUM DIABSEN";
-
-        $startTime = $schedule->start_time ? substr($schedule->start_time, 0, 5) : '15:00';
-        $endTime = $schedule->end_time ? substr($schedule->end_time, 0, 5) : '17:00';
+        $startTime = $eskul->start_time ? substr((string) $eskul->start_time, 0, 5) : '-';
+        $endTime = $eskul->end_time ? substr((string) $eskul->end_time, 0, 5) : '-';
 
         return [
             $counter,
-            $schedule->eskul->name ?? '-',
-            $schedule->eskul->type ?? 'ESKUL',
-            $schedule->eskul->instruktur->name ?? 'Belum Ditugaskan',
-            $schedule->activity_date,
+            $eskul->name ?? '-',
+            $eskul->type ?? 'ESKUL',
+            $eskul->instruktur->name ?? 'Belum Ditugaskan',
+            $eskul->day_of_week ? ('Setiap ' . $eskul->day_name) : 'Belum diatur',
             $startTime,
             $endTime,
-            $schedule->location ?: 'Ruang Reguler',
-            $schedule->material_text ?: '-',
-            $hadirCount,
-            $totalAtt,
-            $status,
+            $eskul->location ?: 'Ruang Reguler',
+            $eskul->students_count ?? 0,
+            $eskul->schedules_count ?? 0,
         ];
     }
 
     public function title(): string
     {
-        return 'Jadwal Pertemuan Eskul';
+        return 'Jadwal Rutin Eskul';
     }
 
     public function styles(Worksheet $sheet): ?array

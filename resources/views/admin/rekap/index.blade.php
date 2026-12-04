@@ -11,16 +11,16 @@
     $startYear = $month <= 6 ? $year - 1 : $year;
 @endphp
 <div class="space-y-6">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="min-w-0">
             <h2 class="text-xl font-black text-slate-900">Rekapitulasi Kehadiran &amp; Laporan Global</h2>
             <p class="text-xs text-slate-500">Statistik transparansi absensi eskul {{ $semesterLabel }} {{ $startYear }}/{{ $startYear + 1 }}.</p>
         </div>
-        <div class="flex items-center gap-2">
-            <a href="/admin/export/attendance" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0">
+        <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+            <a href="/admin/export/attendance" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs whitespace-nowrap shrink-0">
                 <i class="bi bi-file-earmark-spreadsheet"></i><span>Export ke Excel</span>
             </a>
-            <button type="button" onclick="window.print()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs shrink-0">
+            <button type="button" onclick="window.print()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-2 shadow-xs whitespace-nowrap shrink-0">
                 <i class="bi bi-printer-fill"></i><span>Cetak Laporan</span>
             </button>
         </div>

@@ -18,10 +18,20 @@ class Attendance extends Model
         'schedule_id',
         'student_id',
         'status',
+        'source',
+        'initial_status',
+        'is_overridden',
         'recorded_by',
         'dispensasi_by',
         'notes',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_overridden' => 'boolean',
+        ];
+    }
 
     public function schedule(): BelongsTo
     {

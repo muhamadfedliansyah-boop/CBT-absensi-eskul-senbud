@@ -5,8 +5,8 @@
 @section('content')
 @php
     $userName = auth()->user()?->name ?? 'Instruktur';
-    $today = date('Y-m-d');
-    $todaySchedule = $mySchedules->firstWhere('activity_date', $today) ?? $mySchedules->first();
+    $today = \Carbon\Carbon::now('Asia/Jakarta')->toDateString();
+    $activeTodaySchedule = $mySchedules->first(fn($s) => $s->isActiveForInstructor());
     $eskulNamesList = $myEskuls->pluck('name')->implode(', ') ?: 'Belum ada eskul diampu';
     $eskulCountsStr = $myEskuls->count() > 0 ? $myEskuls->map(fn($e) => ($e->students?->count() ?? 0) . ' ' . $e->name)->implode(' • ') : '0 Siswa';
     $totalStats = (int) ($stats['total'] ?? 0);
@@ -24,17 +24,17 @@
             </div>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight">Selamat Datang, {{ $userName }}</h2>
             <p class="text-xs sm:text-sm text-sky-100/90 leading-relaxed font-medium">
-                Anda ditugaskan mengampu <strong class="text-white font-bold">{{ $totalEskulsCount }} cabang kegiatan</strong> dengan total <strong class="text-white font-bold">{{ $totalStudentsCount }} siswa</strong>. Pastikan pengisian presensi dan unggah dokumentasi kegiatan ke Lib Foto dilakukan tepat waktu.
+                Mengampu <strong class="text-white font-bold">{{ $totalEskulsCount }} cabang kegiatan</strong> ({{ $totalStudentsCount }} siswa). Isi presensi &amp; unggah dokumentasi tepat waktu.
             </p>
 
             <div class="flex flex-wrap items-center gap-2.5 pt-1">
-                @if($todaySchedule)
-                    <a href="/instruktur/presensi/{{ $todaySchedule->id }}" class="px-4 py-2 bg-white text-slate-900 hover:bg-sky-50 rounded-xl text-xs font-extrabold transition-all shadow-md flex items-center gap-1.5">
-                        <i class="bi bi-pencil-square text-sky-700"></i><span>Presensi Sesi Hari Ini</span>
+                @if($activeTodaySchedule)
+                    <a href="/instruktur/presensi/{{ $activeTodaySchedule->id }}" class="px-4 py-2 bg-white text-slate-900 hover:bg-sky-50 rounded-xl text-xs font-extrabold transition-all shadow-md flex items-center gap-1.5">
+                        <i class="bi bi-pencil-square text-sky-700"></i><span>Presensi Sesi Aktif Sekarang</span>
                     </a>
                 @else
-                    <a href="/instruktur/my-eskul" class="px-4 py-2 bg-white text-slate-900 hover:bg-sky-50 rounded-xl text-xs font-extrabold transition-all shadow-md flex items-center gap-1.5">
-                        <i class="bi bi-calendar3 text-sky-700"></i><span>Lihat Jadwal &amp; Sesi</span>
+                    <a href="/riwayat-pertemuan" class="px-4 py-2 bg-white text-slate-900 hover:bg-sky-50 rounded-xl text-xs font-extrabold transition-all shadow-md flex items-center gap-1.5">
+                        <i class="bi bi-clock-history text-sky-700"></i><span>Riwayat Pertemuan</span>
                     </a>
                 @endif
                 <a href="/instruktur/galeri" class="px-4 py-2 bg-white/15 hover:bg-white/25 text-white border border-white/20 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 backdrop-blur-md">
@@ -214,10 +214,10 @@
                         </div>
 
                         <div class="flex flex-wrap gap-2 pt-1">
-                            @if($latestSchedule)
+                            @if($latestSchedule && $latestSchedule->isActiveForInstructor())
                                 <a href="/instruktur/presensi/{{ $latestSchedule->id }}" class="flex-1 py-2.5 px-4 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-extrabold transition-all shadow-md shadow-sky-900/15 flex items-center justify-center gap-2"><i class="bi bi-pencil-square"></i><span>Input Presensi</span></a>
                             @else
-                                <a href="/instruktur/my-eskul" class="flex-1 py-2.5 px-4 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-extrabold transition-all shadow-md shadow-sky-900/15 flex items-center justify-center gap-2"><i class="bi bi-journal-text"></i><span>Buka Cabang</span></a>
+                                <a href="/riwayat-pertemuan?eskul_id={{ $eskul->id }}" class="flex-1 py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-extrabold transition-all flex items-center justify-center gap-2" title="Buka hanya saat {{ $eskul->activeWindowLabel() }}"><i class="bi bi-lock-fill text-slate-400"></i><span>{{ $eskul->day_of_week ? 'Buka ' . $eskul->day_name : 'Lihat Riwayat' }}</span></a>
                             @endif
                             <a href="/instruktur/rekap?eskul_id={{ $eskul->id }}" class="py-2.5 px-3.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"><i class="bi bi-file-earmark-spreadsheet"></i><span>Rekap</span></a>
                             <a href="/instruktur/galeri?eskul_id={{ $eskul->id }}" class="py-2.5 px-3.5 bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5"><i class="bi bi-images"></i><span>Lib Foto</span></a>
@@ -296,8 +296,12 @@
                                         {{ $isToday ? 'Hari Ini' : ($isPast ? ($attCount > 0 ? 'Sudah Diabsen' : 'Selesai') : 'Mendatang') }}
                                     </span>
                                     <div class="flex gap-1">
-                                        <a href="/instruktur/presensi/{{ $sch->id }}" class="px-2.5 py-1 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-lg text-[10px] font-bold transition-all">Presensi</a>
-                                        <a href="/instruktur/jadwal/materi/{{ $sch->id }}" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-bold transition-all" title="Materi &amp; Foto"><i class="bi bi-camera"></i></a>
+                                        @if($sch->isActiveForInstructor())
+                                            <a href="/instruktur/presensi/{{ $sch->id }}" class="px-2.5 py-1 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-lg text-[10px] font-bold transition-all">Presensi</a>
+                                            <a href="/instruktur/jadwal/materi/{{ $sch->id }}" class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-bold transition-all" title="Materi &amp; Foto"><i class="bi bi-camera"></i></a>
+                                        @else
+                                            <a href="/riwayat-pertemuan/{{ $sch->id }}" class="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1"><i class="bi bi-eye"></i> Riwayat</a>
+                                        @endif
                                     </div>
                                 </div>
                             </div>

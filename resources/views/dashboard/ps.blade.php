@@ -21,25 +21,25 @@
             <span class="text-slate-800 font-bold">Dashboard Ringkasan</span>
         </div>
 
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-1">
-            <div>
-                <div class="flex items-center gap-3">
+        <div class="flex flex-col gap-4 pt-1">
+            <div class="min-w-0">
+                <div class="flex flex-wrap items-center gap-2.5">
                     <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Dashboard Pembimbing Siswa — {{ $rayonName }}</h1>
-                    <span class="px-3 py-1 bg-sky-100/80 text-sky-800 text-[11px] font-extrabold rounded-full shrink-0">{{ $rayonStats['semesterLabel'] ?? 'Semester Berjalan' }}</span>
+                    <span class="px-3 py-1 bg-sky-100/80 text-sky-800 text-[11px] font-extrabold rounded-full whitespace-nowrap shrink-0">{{ $rayonStats['semesterLabel'] ?? 'Semester Berjalan' }}</span>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-500 max-w-4xl mt-1 font-medium leading-relaxed">
-                    Pusat kendali dan monitoring terpadu kehadiran <strong>{{ $totalStudents }}</strong> siswa binaan {{ $rayonName }} pada seluruh kegiatan ekstrakurikuler dan seni budaya.
+                <p class="text-xs sm:text-sm text-slate-500 max-w-3xl mt-1 font-medium leading-relaxed">
+                    Monitoring kehadiran <strong>{{ $totalStudents }}</strong> siswa binaan {{ $rayonName }} pada seluruh kegiatan eskul &amp; senbud.
                 </p>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <a href="/ps/dispensasi" class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-bold transition-all shadow-md shadow-sky-900/15 active:scale-95">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="/ps/dispensasi" class="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0077b6] hover:bg-[#005f93] text-white rounded-xl text-xs font-bold whitespace-nowrap transition-all shadow-md shadow-sky-900/15 active:scale-95">
                     <i class="bi bi-plus-lg font-black"></i><span>Ajukan Dispensasi Siswa</span>
                 </a>
-                <a href="/ps/export" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all shadow-2xs active:scale-95">
+                <a href="/ps/export" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold whitespace-nowrap transition-all shadow-2xs active:scale-95">
                     <i class="bi bi-download"></i><span>Unduh Rekap (.xlsx)</span>
                 </a>
-                <button type="button" onclick="openBroadcastModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm active:scale-95">
+                <button type="button" onclick="openBroadcastModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold whitespace-nowrap transition-all shadow-sm active:scale-95">
                     <i class="bi bi-whatsapp"></i><span>Broadcast Ortu</span>
                 </button>
             </div>

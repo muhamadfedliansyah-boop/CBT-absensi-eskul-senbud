@@ -9,7 +9,7 @@
             <h2 class="text-xl font-black text-slate-900 flex items-center gap-2">
                 <i class="bi bi-exclamation-triangle-fill text-amber-500"></i>Deteksi Jadwal Bentrok
             </h2>
-            <p class="text-xs text-slate-500">Siswa yang mengikuti lebih dari satu eskul/senbud dengan jadwal pada tanggal &amp; jam yang bertabrakan.</p>
+            <p class="text-xs text-slate-500">Siswa yang mengikuti lebih dari satu eskul/senbud dengan jadwal pada hari &amp; jam rutin yang bertabrakan.</p>
         </div>
         <div class="relative">
             <input type="text" id="clash-search-input" placeholder="Cari NIS / Nama / Eskul..." class="pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-sky-500/20 w-64" />
@@ -41,7 +41,7 @@
                             <th class="py-3 px-4">NIS</th>
                             <th class="py-3 px-4">Nama Siswa</th>
                             <th class="py-3 px-4">Rayon</th>
-                            <th class="py-3 px-4">Tanggal Bentrok</th>
+                            <th class="py-3 px-4">Hari Bentrok</th>
                             <th class="py-3 px-4">Eskul yang Bentrok</th>
                         </tr>
                     </thead>

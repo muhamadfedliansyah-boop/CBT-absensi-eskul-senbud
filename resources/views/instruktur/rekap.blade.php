@@ -33,7 +33,7 @@
             </div>
             <h2 class="text-2xl sm:text-3xl font-black tracking-tight">Rekap &amp; Persentase Kehadiran Siswa</h2>
             <p class="text-xs sm:text-sm text-sky-100/90 leading-relaxed font-medium">
-                Laporan rekam jejak absensi murid khusus pada cabang ekstrakurikuler &amp; seni budaya yang Anda ampu, dilengkapi perhitungan persentase kehadiran otomatis.
+                Rekap absensi murid pada cabang yang Anda ampu beserta persentase kehadiran otomatis.
             </p>
         </div>
 
@@ -285,6 +285,7 @@
                     $dispen = $att->where('status', 'DISPEN')->count();
                     $total = $att->count();
                     $pct = $total > 0 ? round(($hadir / $total) * 100) : 0;
+                    $isActiveSession = auth()->user()?->hasRole(['admin']) || $sch->isActiveForInstructor();
                 @endphp
                 <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div class="flex items-start gap-3.5">
@@ -315,10 +316,16 @@
                             <div class="text-[10px] text-slate-400 font-semibold uppercase">Kehadiran Sesi</div>
                         </div>
                         <div class="flex items-center gap-1.5">
-                            <a href="/instruktur/presensi/{{ $sch->id }}" class="px-3 py-1.5 bg-[#0077b6] hover:bg-[#005f93] text-white font-bold rounded-xl text-xs transition-colors shadow-xs">Presensi</a>
-                            <a href="/instruktur/jadwal/materi/{{ $sch->id }}" class="p-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs transition-colors" title="Materi &amp; Foto">
-                                <i class="bi bi-file-earmark-image"></i>
-                            </a>
+                            @if($isActiveSession)
+                                <a href="/instruktur/presensi/{{ $sch->id }}" class="px-3 py-1.5 bg-[#0077b6] hover:bg-[#005f93] text-white font-bold rounded-xl text-xs transition-colors shadow-xs">Presensi</a>
+                                <a href="/instruktur/jadwal/materi/{{ $sch->id }}" class="p-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-xl text-xs transition-colors" title="Materi &amp; Foto">
+                                    <i class="bi bi-file-earmark-image"></i>
+                                </a>
+                            @else
+                                <a href="/riwayat-pertemuan/{{ $sch->id }}" class="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 font-bold rounded-xl text-xs transition-colors flex items-center gap-1">
+                                    <i class="bi bi-eye"></i> Lihat Riwayat
+                                </a>
+                            @endif
                         </div>
                     </div>
                 </div>
